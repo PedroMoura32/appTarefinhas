@@ -20,12 +20,12 @@ const Store = (() => {
   function defaultProfiles() {
     return [
       {
-        id: 'filha5', name: 'Filha de 5', avatar: '🌸', color: '#ffb3c7',
+        id: 'filha5', name: 'Anna', avatar: '🌸', color: '#ffb3c7',
         role: 'child', level: 1, lockedIn: true, layout: 'icons',
         secret: { type: 'figures', value: ['🐶', '🐱', '🐰'] },
       },
       {
-        id: 'filha8', name: 'Filha de 8', avatar: '⭐', color: '#a9c1ff',
+        id: 'filha8', name: 'Laura', avatar: '⭐', color: '#a9c1ff',
         role: 'child', level: 2, lockedIn: false, layout: 'text',
         secret: { type: 'figures', value: ['🦁', '🐸', '🐼'] },
       },

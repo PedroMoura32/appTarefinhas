@@ -1,0 +1,127 @@
+# Kanban: Tarefinhas
+
+Atualizado em: 24/12/2026
+
+**Regras para o Claude Code**
+
+- Este arquivo é a fonte da verdade do quadro. Atualize-o sempre que uma tarefa mudar de estado.
+- Para mover um cartão, recorte a seção `### ID · Título` inteira e cole embaixo da coluna nova.
+- Colunas, nesta ordem: Backlog, Em andamento (limite de 3), Impedimento, Concluído.
+- Não altere os IDs. Um cartão novo recebe o próximo número do bloco (exemplo: B2-07).
+- Cartão em Impedimento leva uma linha `- Nota:` dizendo o que está travando.
+- Antes de mover um cartão para Concluído, confira a linha "Pronto quando".
+- Mantenha cada campo em uma única linha e atualize a data acima.
+- Requisitos de referência (RFxx/RNFxx) estão em `docs/REQUISITOS.md`.
+
+**Blocos**
+
+- B1 · Fundação: primeira versão funcional (perfis, senha, lista de tarefas)
+- B2 · PWA no Android: instalar, voltar do Android, offline e atualização (padrão do MouseGame)
+- B3 · Área do responsável: montar tarefas e configurar perfis
+- B4 · Qualidade: testes automatizados e verificações de segurança
+- B5 · Versão 2: recompensas e perfil da filha de 3 (fora do escopo da v1)
+
+## Backlog
+
+### B2-01 · Botão voltar do Android navega dentro do app
+- Bloco: B2 · PWA no Android
+- Prioridade: Alta
+- Pronto quando: o voltar do Android repete a ação do botão visível de cada tela (na tarefa da Anna pede a senha da Laura ou o PIN; na senha volta para a tela anterior; na tela inicial não sai do app por engano)
+- Nota: mesmo esquema do F2-41 do MouseGame (`history.pushState` + `popstate` reaproveitando a ação de cada tela); hoje o voltar fecha o app, o que é seguro (reabre pedindo senha) mas estranho
+
+### B2-02 · Service worker com cache primeiro e checagem diária de atualização
+- Bloco: B2 · PWA no Android
+- Prioridade: Alta
+- Pronto quando: o app abre direto do cache sem buscar a rede, verifica atualização no máximo uma vez por dia em segundo plano, e o `sw.js` documenta quando subir `VERSION`
+- Nota: hoje o `sw.js` baixa todos os arquivos de novo a cada abertura; trazer a estratégia do F2-06 do MouseGame
+
+### B2-03 · Botão "Instalar app"
+- Bloco: B2 · PWA no Android
+- Prioridade: Média
+- Pronto quando: um botão discreto na tela inicial aparece só quando o Chrome permite instalar (`beforeinstallprompt`), abre o pedido de instalação e some depois de instalado
+
+### B2-04 · Tela amigável de erro com "Recomeçar"
+- Bloco: B2 · PWA no Android
+- Prioridade: Média
+- Pronto quando: qualquer erro de JS não previsto mostra uma tela "Ops! Algo deu errado" com botão de recomeçar, com estilo inline (funciona mesmo se o CSS falhar), e ela não aparece no uso normal
+- Nota: mesmo padrão do F2-43 do MouseGame
+
+### B2-05 · Publicar no GitHub Pages e instalar no celular
+- Bloco: B2 · PWA no Android
+- Prioridade: Alta
+- Pronto quando: o repositório `PedroMoura32/appTarefinhas` está com o Pages ativo, o app abre em HTTPS no Chrome do Android, instala com ícone na tela inicial e abre offline depois da primeira visita
+- Depende de: B2-02 (para as atualizações chegarem certinho ao app instalado)
+
+### B3-01 · Criar, editar e excluir tarefas fixas
+- Bloco: B3 · Área do responsável
+- Prioridade: Alta
+- Pronto quando: na área do responsável dá para criar uma tarefa fixa para a Anna ou a Laura com título, ícone e dias da semana, editar e excluir; a criança vê a mudança na lista do dia (RF06, RF07)
+
+### B3-02 · Criar, editar e excluir tarefas avulsas
+- Bloco: B3 · Área do responsável
+- Prioridade: Alta
+- Pronto quando: dá para criar uma tarefa avulsa com data de início e fim, editar e excluir; ela some ao fim da janela se concluída e fica como atrasada se não (RF08, RF09)
+- Depende de: B3-01 (reaproveita o mesmo formulário)
+
+### B3-03 · Trocar senhas (bichinhos e PIN)
+- Bloco: B3 · Área do responsável
+- Prioridade: Alta
+- Pronto quando: o responsável troca a sequência de bichinhos de cada filha e o próprio PIN; o app recusa duas filhas com a mesma sequência e pede o PIN atual antes de trocar o PIN
+- Nota: hoje as senhas padrão (🐶🐱🐰, 🦁🐸🐼, 1234) só mudam editando `js/store.js`
+
+### B3-04 · Editar nome, avatar e cor dos perfis
+- Bloco: B3 · Área do responsável
+- Prioridade: Baixa
+- Pronto quando: o responsável muda nome, avatar e cor de cada filha pela área parental, sem mexer no código
+
+### B4-01 · Testes automatizados com Chrome headless
+- Bloco: B4 · Qualidade
+- Prioridade: Média
+- Pronto quando: existe `tests/` com harness via CDP (sem Playwright/Puppeteer, como no MouseGame), `node tests/run-all.mjs` roda tudo e há um teste de regressão geral (entrar, marcar tarefa, recarregar e continuar marcada)
+
+### B4-02 · Testes das regras de acesso e bloqueio
+- Bloco: B4 · Qualidade
+- Prioridade: Média
+- Pronto quando: há testes para a hierarquia (senha da Anna não abre a Laura nem a área parental; a da Laura abre a Anna), o cercadinho (Anna não sai sozinha), a trava de 5 erros, o bloqueio por inatividade e o `localStorage` corrompido não travando o app (RNF01 a RNF04, RNF09)
+- Depende de: B4-01
+
+### B5-01 · Recompensas visuais (estrelinhas, pontos, bônus)
+- Bloco: B5 · Versão 2
+- Prioridade: Baixa
+- Pronto quando: a definir com o Pedro quando a v1 estiver em uso
+
+### B5-02 · Confete ou animação curta ao marcar tarefa
+- Bloco: B5 · Versão 2
+- Prioridade: Baixa
+- Pronto quando: marcar uma tarefa dispara uma animação curta (sem pontuação) e respeita "reduzir movimento" do aparelho
+- Nota: o MouseGame já tem um `confetti.js` que pode servir de base
+
+### B5-03 · Perfil próprio da filha de 3 anos
+- Bloco: B5 · Versão 2
+- Prioridade: Baixa
+- Pronto quando: a definir; o modelo de níveis em `js/store.js` já comporta um perfil novo
+
+## Em andamento
+
+### B1-03 · Teste manual da primeira versão
+- Bloco: B1 · Fundação
+- Prioridade: Alta
+- Pronto quando: o Pedro testou no computador (e se possível no celular) e os ajustes que surgirem viraram cartões ou foram corrigidos
+- Nota: senhas padrão: Anna 🐶🐱🐰, Laura 🦁🐸🐼, responsável `1234`
+
+## Impedimento
+
+## Concluído
+
+### B1-02 · Nomes das filhas nos perfis
+- Bloco: B1 · Fundação
+- Prioridade: Média
+- Pronto quando: os perfis aparecem como Anna (5 anos) e Laura (8 anos)
+- Nota: trocado em `defaultProfiles()` (`js/store.js`) e no README; quem já tinha aberto o app antes precisa apagar a chave `tarefinhas:v1` do localStorage para ver os nomes novos
+
+### B1-01 · Primeira versão do PWA
+- Bloco: B1 · Fundação
+- Prioridade: Alta
+- Pronto quando: tela de perfis, senha de figuras com hierarquia de três chaves, lista de tarefas marcável, estado no localStorage e bloqueio por 2 min de inatividade funcionando
+- Nota: commit `c4122e2`. Regras de tarefa fixa, avulsa e atrasada testadas por script em Node; telas ainda não testadas em navegador (ver B1-03)
+- Nota: a área do responsável já abre perfis e conclui/remove tarefas atrasadas (RF10); criar e editar tarefas ficou para o B3
