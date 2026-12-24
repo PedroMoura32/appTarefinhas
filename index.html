@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff7ec">
+  <meta name="description" content="Rotina de tarefinhas das filhas">
+  <title>Tarefinhas</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app">
+    <!-- Tela inicial: escolha de perfil (RF01) -->
+    <section id="view-home" class="view">
+      <header class="home-head">
+        <div class="logo" aria-hidden="true">✅</div>
+        <h1>Quem vai fazer as tarefinhas?</h1>
+      </header>
+      <div id="profile-grid" class="profile-grid"></div>
+    </section>
+
+    <!-- Senha de figuras / PIN (RF02) -->
+    <section id="view-unlock" class="view" hidden></section>
+
+    <!-- Lista de tarefas do perfil (RF03, RF04) -->
+    <section id="view-tasks" class="view" hidden></section>
+
+    <!-- Área do responsável (RF06) -->
+    <section id="view-parent" class="view" hidden></section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/util.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
