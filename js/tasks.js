@@ -51,13 +51,82 @@ const Tasks = (() => {
     state.completions[task.id] = Date.now();
   }
 
-  /** Só área parental: remove a tarefa e suas marcações. */
-  function remove(state, taskId) {
-    state.tasks = state.tasks.filter((t) => t.id !== taskId);
+  function clearCompletions(state, taskId) {
     for (const key of Object.keys(state.completions)) {
       if (key === taskId || key.startsWith(`${taskId}@`)) delete state.completions[key];
     }
   }
 
-  return { PENDING, DONE, OVERDUE, forProfile, toggle, forceComplete, remove };
+  /** Só área parental: remove a tarefa e suas marcações. */
+  function remove(state, taskId) {
+    state.tasks = state.tasks.filter((t) => t.id !== taskId);
+    clearCompletions(state, taskId);
+  }
+
+  // ---------- Cadastro pela área parental (B3-01, B3-02) ----------
+
+  const TITLE_MAX = 60;
+  const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // semana começando na segunda
+  const DAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const isISODate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+  /** Resumo de quando a tarefa aparece: "Todos os dias", "Seg a Sex", "De 22/12 a 26/12"... */
+  function describe(task) {
+    if (task.type === 'fixed') {
+      const key = [...task.days].sort().join(',');
+      if (key === '0,1,2,3,4,5,6') return 'Todos os dias';
+      if (key === '1,2,3,4,5') return 'Seg a Sex';
+      if (key === '0,6') return 'Fim de semana';
+      return DAY_ORDER.filter((d) => task.days.includes(d)).map((d) => DAY_LABELS[d]).join(', ');
+    }
+    return task.start === task.end
+      ? `Só em ${Util.formatShort(task.start)}`
+      : `De ${Util.formatShort(task.start)} a ${Util.formatShort(task.end)}`;
+  }
+
+  /** Confere um rascunho de tarefa. Devolve a mensagem de erro, ou null se está ok. */
+  function validate(draft) {
+    const title = (draft.title || '').trim();
+    if (!title) return 'Escreva o nome da tarefa.';
+    if (title.length > TITLE_MAX) return `O nome pode ter até ${TITLE_MAX} letras.`;
+    if (!draft.icon) return 'Escolha um ícone.';
+    if (draft.type === 'fixed') {
+      if (!Array.isArray(draft.days) || !draft.days.length) return 'Escolha pelo menos um dia da semana.';
+    } else if (draft.type === 'once') {
+      if (!isISODate(draft.start) || !isISODate(draft.end)) return 'Escolha as datas de início e de fim.';
+      if (draft.end < draft.start) return 'A data de fim não pode ser antes do início.';
+    } else {
+      return 'Escolha o tipo da tarefa.';
+    }
+    return null;
+  }
+
+  /** Cria ou atualiza uma tarefa a partir de um rascunho já validado. */
+  function save(state, draft) {
+    const task = {
+      id: draft.id || Util.uid(),
+      profileId: draft.profileId,
+      type: draft.type,
+      icon: draft.icon,
+      title: draft.title.trim(),
+    };
+    if (task.type === 'fixed') task.days = DAY_ORDER.filter((d) => draft.days.includes(d));
+    else { task.start = draft.start; task.end = draft.end; }
+
+    const index = state.tasks.findIndex((t) => t.id === task.id);
+    if (index === -1) {
+      state.tasks.push(task);
+    } else {
+      const old = state.tasks[index];
+      // Mudou de tipo ou de filha: as marcações antigas não fazem mais sentido.
+      if (old.type !== task.type || old.profileId !== task.profileId) clearCompletions(state, task.id);
+      state.tasks[index] = task;
+    }
+    return task;
+  }
+
+  return {
+    PENDING, DONE, OVERDUE, TITLE_MAX, DAY_ORDER, DAY_LABELS,
+    statusFor, forProfile, toggle, forceComplete, remove, describe, validate, save,
+  };
 })();

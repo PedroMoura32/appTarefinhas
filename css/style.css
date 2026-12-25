@@ -446,6 +446,106 @@ h1 {
 .small { font-size: 0.9rem; }
 .figures-inline { font-size: 1.6rem; letter-spacing: 2px; }
 
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.card-head h2 { margin: 0; }
+
+.row.compact { flex-wrap: nowrap; }
+.row.compact .row-main { min-width: 0; }
+.row.compact .row-title { overflow-wrap: anywhere; }
+.btn-sq { width: 44px; padding: 0; font-size: 1.2rem; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+
+.chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  font-weight: 700;
+}
+
+.chip.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.chips.days .chip { min-width: 58px; padding: 0 10px; }
+
+.badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.ok { background: var(--ok-soft); color: #1d8a50; }
+.badge.muted { background: var(--bg); color: var(--muted); }
+
+/* ---------- Formulário de tarefa ---------- */
+
+input, textarea { user-select: text; -webkit-user-select: text; }
+
+.field { margin: 0 0 22px; }
+.field-label { display: block; margin-bottom: 8px; font-weight: 800; }
+
+.input {
+  width: 100%;
+  height: 52px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 1.1rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+}
+
+.input:focus { outline: none; border-color: var(--accent); }
+
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 8px;
+}
+
+.icon-btn {
+  height: 52px;
+  font-size: 1.8rem;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+
+.icon-btn.is-on { border-color: var(--accent); background: #fff0eb; }
+
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg .chip { min-height: 56px; padding: 0 8px; }
+
+.help { margin: 8px 0 0; font-size: 0.95rem; color: var(--muted); }
+
+.quick { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+.link-inline {
+  padding: 8px 0;
+  color: var(--muted);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.date-field { display: grid; gap: 4px; }
+
+.form-actions { display: flex; gap: 12px; margin-top: 8px; }
+.form-actions .btn { flex: 1; height: 56px; font-size: 1.1rem; }
+
 /* ---------- Aviso flutuante ---------- */
 
 #toast {

@@ -11,13 +11,13 @@
   const PIN_LEN = 4;
 
   let state = Store.load();
-  const session = { current: null, unlock: null };
+  const session = { current: null, unlock: null, parentKid: null, draft: null };
   let idleTimer = null;
   let lockoutTicker = null;
 
   // ---------- Infra ----------
 
-  const VIEWS = ['home', 'unlock', 'tasks', 'parent'];
+  const VIEWS = ['home', 'unlock', 'tasks', 'parent', 'editor'];
 
   function show(name) {
     const target = document.getElementById(`view-${name}`);
@@ -56,6 +56,7 @@
     unlock: () => cancelUnlock(),
     tasks: () => exitProfile(profileById(session.current)),
     parent: () => goHome(),
+    editor: () => closeEditor(),
   };
 
   window.addEventListener('popstate', () => {
@@ -108,6 +109,7 @@
   function goHome() {
     session.current = null;
     session.unlock = null;
+    session.draft = null;
     clearTimeout(idleTimer);
 
     const grid = document.getElementById('profile-grid');
@@ -379,7 +381,7 @@
 
   function onToggle(task, overdue) {
     if (overdue) {
-      toast('Essa tarefa está atrasada. Fale com o responsável.');
+      toast('Essa tarefa está atrasada. Procure o papai ou a mamãe.');
       return;
     }
     if (Tasks.toggle(state, task, Util.todayISO())) {
@@ -428,6 +430,9 @@
   function renderParent() {
     const today = Util.todayISO();
     const kids = state.profiles.filter((p) => p.role === 'child');
+    if (!kids.some((k) => k.id === session.parentKid)) session.parentKid = kids[0].id;
+    const selected = profileById(session.parentKid);
+    const kidTasks = state.tasks.filter((t) => t.profileId === selected.id);
     const overdue = kids.flatMap((kid) => Tasks.forProfile(state, kid.id, today)
       .filter((i) => i.status === Tasks.OVERDUE)
       .map((i) => ({ ...i, kid })));
@@ -447,6 +452,21 @@
           avatar(kid, 'mini-avatar'),
           el('div', { class: 'row-main' }, kid.name),
           el('button', { type: 'button', class: 'btn', onclick: () => openProfile(kid) }, 'Abrir')))),
+
+      el('section', { class: 'card', id: 'manage-tasks' },
+        el('div', { class: 'card-head' },
+          el('h2', {}, 'Tarefas'),
+          el('button', { type: 'button', class: 'btn primary', id: 'new-task-btn', onclick: () => openEditor(null) },
+            '+ Nova tarefa')),
+        el('div', { class: 'chips' }, kids.map((kid) => el('button', {
+          type: 'button',
+          class: `chip${kid.id === selected.id ? ' is-on' : ''}`,
+          'aria-pressed': String(kid.id === selected.id),
+          onclick: () => { session.parentKid = kid.id; renderParent(); },
+        }, `${kid.avatar} ${kid.name}`))),
+        kidTasks.length
+          ? kidTasks.map((task) => manageRow(task, today))
+          : el('p', { class: 'muted' }, `${selected.name} ainda não tem tarefas.`)),
 
       el('section', { class: 'card' },
         el('h2', {}, 'Tarefas atrasadas'),
@@ -471,11 +491,168 @@
 
       el('section', { class: 'card soon' },
         el('h2', {}, 'Em construção'),
-        el('p', { class: 'muted' },
-          'Criar, editar e excluir tarefas, escolher os dias da semana e prazos, e trocar nomes, cores e senhas.')),
+        el('p', { class: 'muted' }, 'Trocar senhas, nomes, cores e avatares.')),
     );
 
     show('parent');
+  }
+
+  /** Linha de uma tarefa na lista de gerenciamento, com Editar e Excluir. */
+  function manageRow(task, today) {
+    let badge = null;
+    if (task.type === 'once') {
+      const status = Tasks.statusFor(state, task, today);
+      if (status === Tasks.OVERDUE) badge = ['Atrasada', 'warn'];
+      else if (status === null && today < task.start) badge = ['Agendada', 'muted'];
+      else if (status === null) badge = ['Concluída', 'ok'];
+    }
+    return el('div', { class: 'row compact', 'data-task-id': task.id },
+      el('span', { class: 'row-icon', 'aria-hidden': 'true' }, task.icon),
+      el('div', { class: 'row-main' },
+        el('div', { class: 'row-title' }, task.title),
+        el('div', { class: 'muted small' },
+          task.type === 'fixed' ? `🔁 ${Tasks.describe(task)}` : `📅 ${Tasks.describe(task)}`,
+          badge ? el('span', { class: `badge ${badge[1]}` }, badge[0]) : null)),
+      el('div', { class: 'row-actions' },
+        el('button', {
+          type: 'button', class: 'btn btn-sq', title: 'Editar', 'aria-label': `Editar ${task.title}`,
+          onclick: () => openEditor(task),
+        }, '✏️'),
+        el('button', {
+          type: 'button', class: 'btn btn-sq danger', title: 'Excluir', 'aria-label': `Excluir ${task.title}`,
+          onclick: () => removeTask(task),
+        }, '🗑️')));
+  }
+
+  // ---------- Formulário de tarefa (B3-01, B3-02) ----------
+
+  const TASK_ICONS = [
+    '🪥', '🛏️', '🧸', '👕', '🧦', '👟', '🛁', '🚿', '🍽️', '🥛', '🍎', '💧',
+    '📚', '📖', '✏️', '🎒', '🎨', '🎹', '⚽', '🚲', '🧹', '🧺', '🗑️', '🌱',
+    '🐶', '🐱', '😴', '🙏', '📕', '⭐',
+  ];
+
+  function openEditor(task) {
+    const today = Util.todayISO();
+    session.draft = {
+      id: task ? task.id : null,
+      profileId: task ? task.profileId : session.parentKid,
+      type: task ? task.type : 'fixed',
+      title: task ? task.title : '',
+      icon: task ? task.icon : '⭐',
+      days: task && task.days ? [...task.days] : [0, 1, 2, 3, 4, 5, 6],
+      start: (task && task.start) || today,
+      end: (task && task.end) || Util.addDays(today, 6),
+    };
+    renderEditor();
+  }
+
+  function closeEditor() {
+    session.draft = null;
+    renderParent();
+  }
+
+  function renderEditor() {
+    const d = session.draft;
+    const kids = state.profiles.filter((p) => p.role === 'child');
+    const root = document.getElementById('view-editor');
+    const update = (patch) => { Object.assign(d, patch); renderEditor(); };
+    const icons = TASK_ICONS.includes(d.icon) ? TASK_ICONS : [d.icon, ...TASK_ICONS];
+    const toggleDay = (day) => update({
+      days: d.days.includes(day) ? d.days.filter((x) => x !== day) : [...d.days, day],
+    });
+
+    const field = (label, ...content) => el('div', { class: 'field' },
+      el('span', { class: 'field-label' }, label), ...content);
+
+    root.replaceChildren(
+      el('header', { class: 'topbar' },
+        el('div', { class: 'who' },
+          el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: closeEditor }, '←'),
+          el('h1', {}, d.id ? 'Editar tarefa' : 'Nova tarefa'))),
+
+      el('section', { class: 'card' },
+        field('Para quem',
+          el('div', { class: 'chips' }, kids.map((kid) => el('button', {
+            type: 'button', class: `chip${d.profileId === kid.id ? ' is-on' : ''}`,
+            'aria-pressed': String(d.profileId === kid.id),
+            onclick: () => update({ profileId: kid.id }),
+          }, `${kid.avatar} ${kid.name}`)))),
+
+        field('Nome da tarefa',
+          el('input', {
+            type: 'text', id: 'task-title', class: 'input', maxlength: String(Tasks.TITLE_MAX),
+            placeholder: 'Ex.: Escovar os dentes', autocomplete: 'off', value: d.title,
+            oninput: (e) => { d.title = e.target.value; },
+          })),
+
+        field('Ícone',
+          el('div', { class: 'icon-grid' }, icons.map((icon) => el('button', {
+            type: 'button', class: `icon-btn${d.icon === icon ? ' is-on' : ''}`,
+            'aria-pressed': String(d.icon === icon), 'aria-label': `Ícone ${icon}`,
+            onclick: () => update({ icon }),
+          }, icon)))),
+
+        field('Tipo',
+          el('div', { class: 'seg' },
+            el('button', {
+              type: 'button', class: `chip${d.type === 'fixed' ? ' is-on' : ''}`, id: 'type-fixed',
+              'aria-pressed': String(d.type === 'fixed'), onclick: () => update({ type: 'fixed' }),
+            }, '🔁 Fixa (rotina)'),
+            el('button', {
+              type: 'button', class: `chip${d.type === 'once' ? ' is-on' : ''}`, id: 'type-once',
+              'aria-pressed': String(d.type === 'once'), onclick: () => update({ type: 'once' }),
+            }, '📅 Avulsa (com prazo)')),
+          el('p', { class: 'help' }, d.type === 'fixed'
+            ? 'Aparece nos dias escolhidos e volta desmarcada todo dia.'
+            : 'Vale entre o início e o fim. Se não for feita até o fim, fica como atrasada.')),
+
+        d.type === 'fixed'
+          ? field('Dias da semana',
+            el('div', { class: 'chips days' }, Tasks.DAY_ORDER.map((day) => el('button', {
+              type: 'button', class: `chip${d.days.includes(day) ? ' is-on' : ''}`,
+              'aria-pressed': String(d.days.includes(day)), 'data-day': String(day),
+              onclick: () => toggleDay(day),
+            }, Tasks.DAY_LABELS[day]))),
+            el('div', { class: 'quick' },
+              el('button', { type: 'button', class: 'link-inline', onclick: () => update({ days: [0, 1, 2, 3, 4, 5, 6] }) }, 'Todos os dias'),
+              el('button', { type: 'button', class: 'link-inline', onclick: () => update({ days: [1, 2, 3, 4, 5] }) }, 'Seg a Sex'),
+              el('button', { type: 'button', class: 'link-inline', onclick: () => update({ days: [0, 6] }) }, 'Fim de semana')))
+          : field('Período',
+            el('div', { class: 'date-row' },
+              el('label', { class: 'date-field' }, el('span', { class: 'muted' }, 'Começa em'),
+                el('input', {
+                  type: 'date', id: 'task-start', class: 'input', value: d.start,
+                  onchange: (e) => update({ start: e.target.value, end: e.target.value > d.end ? e.target.value : d.end }),
+                })),
+              el('label', { class: 'date-field' }, el('span', { class: 'muted' }, 'Termina em'),
+                el('input', {
+                  type: 'date', id: 'task-end', class: 'input', value: d.end, min: d.start,
+                  onchange: (e) => update({ end: e.target.value }),
+                })))),
+
+        el('div', { class: 'form-actions' },
+          el('button', { type: 'button', class: 'btn', onclick: closeEditor }, 'Cancelar'),
+          el('button', { type: 'button', class: 'btn primary', id: 'save-task-btn', onclick: saveDraft }, 'Salvar'))),
+    );
+
+    show('editor');
+  }
+
+  function saveDraft() {
+    const d = session.draft;
+    const owner = profileById(d.profileId);
+    const error = (!owner || owner.role !== 'child') ? 'Escolha para quem é a tarefa.' : Tasks.validate(d);
+    if (error) {
+      toast(error);
+      return;
+    }
+    const saved = Tasks.save(state, d);
+    persist();
+    session.parentKid = saved.profileId;
+    session.draft = null;
+    toast('Tarefa salva.');
+    renderParent();
   }
 
   function forceComplete(task) {
@@ -486,7 +663,7 @@
   }
 
   function removeTask(task) {
-    if (!window.confirm(`Remover a tarefa “${task.title}”?`)) return;
+    if (!window.confirm(`Excluir a tarefa “${task.title}”?`)) return;
     Tasks.remove(state, task.id);
     persist();
     toast('Tarefa removida.');

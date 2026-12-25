@@ -1,6 +1,6 @@
 # Kanban: Tarefinhas
 
-Atualizado em: 24/12/2026
+Atualizado em: 25/12/2026
 
 **Regras para o Claude Code**
 
@@ -20,6 +20,7 @@ Atualizado em: 24/12/2026
 - B3 · Área do responsável: montar tarefas e configurar perfis
 - B4 · Qualidade: testes automatizados e verificações de segurança
 - B5 · Versão 2: recompensas e perfil da filha de 3 (fora do escopo da v1)
+- B6 · Ajustes visuais: textos, cores e detalhes de tela
 
 ## Backlog
 
@@ -28,17 +29,6 @@ Atualizado em: 24/12/2026
 - Prioridade: Alta
 - Pronto quando: o repositório `PedroMoura32/appTarefinhas` está com o Pages ativo, o app abre em HTTPS no Chrome do Android, instala com ícone na tela inicial e abre offline depois da primeira visita
 - Depende de: B2-02 (para as atualizações chegarem certinho ao app instalado)
-
-### B3-01 · Criar, editar e excluir tarefas fixas
-- Bloco: B3 · Área do responsável
-- Prioridade: Alta
-- Pronto quando: na área do responsável dá para criar uma tarefa fixa para a Anna ou a Laura com título, ícone e dias da semana, editar e excluir; a criança vê a mudança na lista do dia (RF06, RF07)
-
-### B3-02 · Criar, editar e excluir tarefas avulsas
-- Bloco: B3 · Área do responsável
-- Prioridade: Alta
-- Pronto quando: dá para criar uma tarefa avulsa com data de início e fim, editar e excluir; ela some ao fim da janela se concluída e fica como atrasada se não (RF08, RF09)
-- Depende de: B3-01 (reaproveita o mesmo formulário)
 
 ### B3-03 · Trocar senhas (bichinhos e PIN)
 - Bloco: B3 · Área do responsável
@@ -89,6 +79,30 @@ Atualizado em: 24/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B3-02 · Criar, editar e excluir tarefas avulsas
+- Bloco: B3 · Área do responsável
+- Prioridade: Alta
+- Pronto quando: dá para criar uma tarefa avulsa com data de início e fim, editar e excluir; ela some ao fim da janela se concluída e fica como atrasada se não (RF08, RF09)
+- Depende de: B3-01 (reaproveita o mesmo formulário)
+- Nota: 25/12/2026 — mesmo formulário do B3-01, com Tipo "📅 Avulsa (com prazo)" e datas de início e fim (se o início passa do fim, o fim acompanha; fim antes do início é recusado). A lista da área parental marca cada avulsa como Agendada, Atrasada ou Concluída
+- Nota: trocar o tipo ou a filha de uma tarefa já existente apaga as marcações antigas dela (deixariam de fazer sentido); só mudar nome, ícone, dias ou datas mantém
+- Nota: testado no Chrome headless: editar uma fixa para avulsa da Laura com prazo vencido faz ela aparecer como atrasada na lista e no cartão "Tarefas atrasadas"
+
+### B3-01 · Criar, editar e excluir tarefas fixas
+- Bloco: B3 · Área do responsável
+- Prioridade: Alta
+- Pronto quando: na área do responsável dá para criar uma tarefa fixa para a Anna ou a Laura com título, ícone e dias da semana, editar e excluir; a criança vê a mudança na lista do dia (RF06, RF07)
+- Nota: 25/12/2026 — cartão "Tarefas" na área parental com abas Anna/Laura, "+ Nova tarefa" e ✏️/🗑️ em cada linha; formulário em tela própria (`view-editor`) com para quem, nome (até 60 letras), ícone (grade de 30), tipo e dias da semana (com atalhos Todos os dias / Seg a Sex / Fim de semana). Regras em `Tasks.validate/save/describe` (`js/tasks.js`)
+- Nota: testado no Chrome headless (tela de celular): salvar sem nome avisa e não sai; tarefa nova aparece na lista da Anna, que não vê nenhum botão de editar; voltar do Android no formulário volta à área parental sem salvar; excluir pede confirmação e persiste após recarregar. Regras também testadas por script em Node
+- Nota: excluir usa o `confirm()` do navegador por enquanto; se ficar feio no Android, vira cartão de ajuste visual
+
+### B6-01 · Aviso de tarefa atrasada fala em "papai ou mamãe"
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Média
+- Pronto quando: ao tocar numa tarefa atrasada, a criança vê "Essa tarefa está atrasada. Procure o papai ou a mamãe." no lugar de "Fale com o responsável"
+- Nota: texto atual em `onToggle()` (`js/app.js`); outros textos que a criança vê ainda falam "responsável" (dica de saída da Anna "Chame Laura ou o responsável…", link "Sou o responsável", "Digite a senha do responsável") — decidir com o Pedro se entram neste cartão ou num próximo
+- Nota: 25/12/2026 — só o aviso da tarefa atrasada foi trocado; os outros textos com "responsável" que a criança vê ficaram como estão por decisão do Pedro (pode virar outro cartão)
 
 ### B2-04 · Tela amigável de erro com "Recomeçar"
 - Bloco: B2 · PWA no Android
