@@ -27,6 +27,8 @@ node tests/run-all.mjs
 | `pwa.mjs` | Bloco B2: botão voltar do Android, service worker e offline (com servidor local), tela de erro amigável. |
 | `area-tarefas.mjs` | B3-01/B3-02/B6-01: criar, editar, excluir e concluir tarefas atrasadas; aviso da atrasada para a criança. |
 | `area-senhas-perfis.mjs` | B3-03/B3-04: trocar bichinhos e PIN; editar nome, avatar e cor. |
+| `confete.mjs` | B5-02: confete ao marcar, maior no dia completo, nada ao desmarcar/na atrasada, respeita "reduzir movimento". |
+| `v2-estrelas-isabela.mjs` | B5-01/B5-03: estrela do dia e semana; perfil da Isabela (abre e sai com a Laura ou o responsável) e migração de quem já tinha o app. |
 | `acesso-bloqueio.mjs` | B4-02: hierarquia das chaves, trava de 5 erros (inclusive depois de recarregar), bloqueio por inatividade (com o tempo encurtado só no teste), app em segundo plano e dados corrompidos no navegador. |
 
 `lib/harness.mjs` sobe o Chrome e dá os utilitários (`goto`, `card`, `figs`, `digits`, `parentLogin`, `exit`, `back`, `view`, `h1`, `hint`, `toast`, `stored`, `setValue`, `shot`...). `lib/server.mjs` é um servidor local para o que precisa de `http://localhost`. `lib/logic.mjs` carrega as regras no Node.

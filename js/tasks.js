@@ -125,8 +125,38 @@ const Tasks = (() => {
     return task;
   }
 
+  // ---------- Estrela do dia (B5-01) ----------
+  // Um dia vale estrela quando todas as tarefas daquele dia (menos as atrasadas, que
+  // são de dias anteriores) estão feitas. A estrela de HOJE acompanha o que a criança
+  // marca/desmarca; dias passados ficam gravados como estavam.
+
+  function isDayComplete(state, profileId, iso) {
+    const active = forProfile(state, profileId, iso).filter((i) => i.status !== OVERDUE);
+    return active.length > 0 && active.every((i) => i.status === DONE);
+  }
+
+  /** Recalcula a estrela de hoje. Devolve true se ela está ganha. */
+  function updateStar(state, profileId, iso) {
+    if (!state.stars) state.stars = {};
+    const days = state.stars[profileId] || (state.stars[profileId] = {});
+    if (isDayComplete(state, profileId, iso)) days[iso] = true;
+    else delete days[iso];
+    return Boolean(days[iso]);
+  }
+
+  /** Os 7 dias (segunda a domingo) da semana de `iso`, com a estrela de cada um. */
+  function weekStars(state, profileId, iso) {
+    const monday = Util.addDays(iso, -((Util.weekday(iso) + 6) % 7));
+    const days = (state.stars && state.stars[profileId]) || {};
+    return Array.from({ length: 7 }, (_, i) => {
+      const day = Util.addDays(monday, i);
+      return { iso: day, weekday: Util.weekday(day), earned: Boolean(days[day]), today: day === iso, future: day > iso };
+    });
+  }
+
   return {
     PENDING, DONE, OVERDUE, TITLE_MAX, DAY_ORDER, DAY_LABELS,
     statusFor, forProfile, toggle, forceComplete, remove, describe, validate, save,
+    isDayComplete, updateStar, weekStars,
   };
 })();

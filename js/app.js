@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const { el } = Util;
+  const { el, fill } = Util;
 
   const INACTIVITY_MS = 2 * 60 * 1000; // RNF04: volta à tela inicial após 2 min parado
   const MAX_ATTEMPTS = 5;               // erros seguidos antes de travar
@@ -115,7 +115,11 @@
     session.secretEdit = null;
     session.profileDraft = null;
     clearTimeout(idleTimer);
+    Confetti.stop();
 
+    // B6-02: o acesso do responsável aparece como "Área do Responsável" (só o rótulo;
+    // o nome guardado do perfil não muda, então não precisa migrar dados salvos).
+    const label = (p) => (p.role === 'parent' ? 'Área do Responsável' : p.name);
     const grid = document.getElementById('profile-grid');
     grid.replaceChildren(...state.profiles.map((p) => el('button', {
       type: 'button',
@@ -123,17 +127,27 @@
       onclick: () => requestUnlock({
         target: p,
         minLevel: p.level,
-        title: p.name,
+        title: label(p),
         hints: {
-          figures: 'Toque nos 3 bichinhos da sua senha',
+          figures: p.secret.type === 'none'
+            ? callHelpers(p, p.level) // Isabela: quem abre é a irmã mais velha ou o responsável
+            : 'Toque nos 3 bichinhos da sua senha',
           pin: 'Digite a senha do responsável',
         },
         onSuccess: () => openProfile(p),
         onCancel: goHome,
       }),
-    }, avatar(p, 'profile-avatar'), el('span', { class: 'profile-name' }, p.name))));
+    }, avatar(p, 'profile-avatar'), el('span', { class: 'profile-name' }, label(p)))));
 
     show('home');
+  }
+
+  /** "Chame Laura ou o responsável para colocar a senha": quem, entre as filhas, tem chave de nível >= minLevel. */
+  function callHelpers(target, minLevel) {
+    const names = state.profiles
+      .filter((p) => p.role === 'child' && p.id !== target.id && p.level >= minLevel && p.secret.type !== 'none')
+      .map((p) => p.name);
+    return names.length ? `Chame ${names.join(' ou ')} ou o responsável para colocar a senha` : 'Chame o responsável';
   }
 
   function openProfile(profile) {
@@ -178,7 +192,7 @@
       ? `Muitas tentativas. Espere ${Math.ceil(waitMs / 1000)} segundos.`
       : u.hints[u.mode];
 
-    root.replaceChildren(
+    fill(root,
       el('header', { class: 'topbar' },
         el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: cancelUnlock }, '←')),
       el('div', { class: 'unlock-head' },
@@ -344,11 +358,11 @@
     const doneCount = active.filter((i) => i.status === Tasks.DONE).length;
     const root = document.getElementById('view-tasks');
 
-    // Perfis abaixo deste que ele pode abrir com a própria senha (RF11).
+    // Outros perfis que ela pode abrir com a própria senha (RF11): Laura abre Anna e Isabela.
     const lowerProfiles = profile.lockedIn ? [] : state.profiles.filter(
-      (p) => p.role === 'child' && p.level < profile.level);
+      (p) => p.role === 'child' && p.id !== profile.id && p.level <= profile.level);
 
-    root.replaceChildren(
+    fill(root,
       el('header', { class: 'topbar' },
         el('div', { class: 'who' },
           avatar(profile, 'who-avatar'),
@@ -363,6 +377,8 @@
           el('button', { type: 'button', class: 'btn-soft', onclick: () => openLowerProfile(profile, p) },
             avatar(p, 'mini-avatar'), `Abrir o perfil de ${p.name}`)))
         : null,
+
+      starsRow(profile, today),
 
       active.length
         ? el('div', { class: 'progress' },
@@ -383,6 +399,21 @@
     show('tasks');
   }
 
+  /** B5-01: fileira com as estrelas da semana (segunda a domingo). */
+  function starsRow(profile, today) {
+    const week = Tasks.weekStars(state, profile.id, today);
+    const count = week.filter((d) => d.earned).length;
+    return el('div', { class: 'stars', id: 'week-stars' },
+      el('div', { class: 'stars-label' }, count === 1 ? '1 estrela nesta semana' : `${count} estrelas nesta semana`),
+      el('div', { class: 'stars-row' }, week.map((d) => el('span', {
+        class: `star-day${d.earned ? ' earned' : ''}${d.today ? ' today' : ''}${d.future ? ' future' : ''}`,
+        'data-day': d.iso,
+        'aria-label': `${Tasks.DAY_LABELS[d.weekday]}: ${d.earned ? 'ganhou estrela' : 'sem estrela'}`,
+      },
+      el('span', { class: 'star', 'aria-hidden': 'true' }, d.earned ? '⭐' : '☆'),
+      el('span', { class: 'star-dow', 'aria-hidden': 'true' }, Tasks.DAY_LABELS[d.weekday])))));
+  }
+
   function taskItem({ task, status }) {
     const overdue = status === Tasks.OVERDUE;
     const done = status === Tasks.DONE;
@@ -393,7 +424,7 @@
         role: 'checkbox',
         'aria-checked': String(done),
         'aria-disabled': overdue ? 'true' : null,
-        onclick: () => onToggle(task, overdue),
+        onclick: (e) => onToggle(task, overdue, e.currentTarget),
       },
       el('span', { class: 'task-icon', 'aria-hidden': 'true' }, task.icon),
       el('span', { class: 'task-body' },
@@ -402,14 +433,28 @@
       el('span', { class: 'task-check', 'aria-hidden': 'true' }, done ? '✓' : overdue ? '!' : '')));
   }
 
-  function onToggle(task, overdue) {
+  function onToggle(task, overdue, button) {
     if (overdue) {
       toast('Essa tarefa está atrasada. Procure o papai ou a mamãe.');
       return;
     }
-    if (Tasks.toggle(state, task, Util.todayISO())) {
-      persist();
-      renderTasks();
+    const today = Util.todayISO();
+    // Posição do botão antes de redesenhar a lista (o confete sai dali).
+    const rect = button ? button.getBoundingClientRect() : null;
+    const hadStar = Tasks.weekStars(state, session.current, today).some((d) => d.today && d.earned);
+    if (!Tasks.toggle(state, task, today)) return;
+    // B5-01: a estrela de hoje acompanha o que foi marcado (desmarcar tira a estrela de hoje).
+    const hasStar = Tasks.updateStar(state, session.current, today);
+    persist();
+    renderTasks();
+
+    // B5-02: confete só ao marcar (desmarcar não comemora); mais confete quando acaba tudo.
+    if (Tasks.statusFor(state, task, today) !== Tasks.DONE) return;
+    if (hasStar) {
+      Confetti.burst(window.innerWidth / 2, window.innerHeight * 0.35, 120);
+      if (!hadStar) toast('Você ganhou a estrela de hoje! ⭐');
+    } else if (rect) {
+      Confetti.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 40);
     }
   }
 
@@ -419,17 +464,16 @@
       return;
     }
     // Perfil "no cercadinho" (RF12): só sai com a chave de alguém de nível acima.
-    const above = state.profiles.filter((p) => p.level > profile.level);
-    const minLevel = Math.min(...above.map((p) => p.level));
-    const helpers = above.filter((p) => p.role === 'child').map((p) => p.name);
+    // Quem não tem senha própria (Isabela) sai com a mesma chave que abre o perfil dela.
+    const minLevel = profile.secret.type === 'none'
+      ? profile.level
+      : Math.min(...state.profiles.filter((p) => p.level > profile.level).map((p) => p.level));
     requestUnlock({
       target: profile,
       minLevel,
       title: 'Hora de sair?',
       hints: {
-        figures: helpers.length
-          ? `Chame ${helpers.join(' ou ')} ou o responsável para colocar a senha`
-          : 'Chame o responsável',
+        figures: callHelpers(profile, minLevel),
         pin: 'Digite a senha do responsável',
       },
       onSuccess: goHome,
@@ -461,7 +505,7 @@
       .map((i) => ({ ...i, kid })));
     const root = document.getElementById('view-parent');
 
-    root.replaceChildren(
+    fill(root,
       el('header', { class: 'topbar' },
         el('div', { class: 'who' },
           avatar(profileById(session.current), 'who-avatar'),
@@ -473,7 +517,12 @@
         el('h2', {}, 'Perfis'),
         kids.map((kid) => el('div', { class: 'row compact', 'data-profile-id': kid.id },
           avatar(kid, 'mini-avatar'),
-          el('div', { class: 'row-main row-title' }, kid.name),
+          el('div', { class: 'row-main' },
+            el('div', { class: 'row-title' }, kid.name),
+            el('div', { class: 'muted small week-count' }, (() => {
+              const n = Tasks.weekStars(state, kid.id, today).filter((d) => d.earned).length;
+              return `⭐ ${n} nesta semana`;
+            })())),
           el('div', { class: 'row-actions' },
             el('button', {
               type: 'button', class: 'btn btn-sq edit-profile', title: 'Editar perfil',
@@ -515,10 +564,14 @@
           avatar(p, 'mini-avatar'),
           el('div', { class: 'row-main' },
             el('div', { class: 'row-title' }, p.role === 'parent' ? 'PIN do responsável' : p.name),
-            p.secret.type === 'figures'
-              ? el('div', { class: 'figures-inline' }, p.secret.value.join(' '))
-              : el('div', { class: 'muted' }, '● ● ● ●')),
-          el('button', { type: 'button', class: 'btn', onclick: () => openSecretEditor(p) }, 'Trocar')))),
+            p.secret.type === 'figures' ? el('div', { class: 'figures-inline' }, p.secret.value.join(' '))
+              : p.secret.type === 'pin' ? el('div', { class: 'muted' }, '● ● ● ●')
+                : el('div', { class: 'muted small' }, callHelpers(p, p.level)
+                  .replace(/^Chame (.*) ou o responsável para colocar a senha$/, 'Sem senha própria: abre com a senha de $1 ou do responsável')
+                  .replace(/^Chame o responsável$/, 'Sem senha própria: abre com a senha do responsável'))),
+          p.secret.type === 'none'
+            ? null
+            : el('button', { type: 'button', class: 'btn', onclick: () => openSecretEditor(p) }, 'Trocar')))),
     );
 
     show('parent');
@@ -549,7 +602,7 @@
     const field = (label, ...content) => el('div', { class: 'field' },
       el('span', { class: 'field-label' }, label), ...content);
 
-    root.replaceChildren(
+    fill(root,
       el('header', { class: 'topbar' },
         el('div', { class: 'who' },
           el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: closeProfileEditor }, '←'),
@@ -646,7 +699,7 @@
     };
     const hint = locked ? `Muitas tentativas. Espere ${Math.ceil(waitMs / 1000)} segundos.` : (message || hints[s.step]);
 
-    document.getElementById('view-secret').replaceChildren(
+    fill(document.getElementById('view-secret'),
       el('header', { class: 'topbar' },
         el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: closeSecretEditor }, '←')),
       el('div', { class: 'unlock-head' },
@@ -798,7 +851,7 @@
     const field = (label, ...content) => el('div', { class: 'field' },
       el('span', { class: 'field-label' }, label), ...content);
 
-    root.replaceChildren(
+    fill(root,
       el('header', { class: 'topbar' },
         el('div', { class: 'who' },
           el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: closeEditor }, '←'),

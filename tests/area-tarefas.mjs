@@ -31,9 +31,11 @@ await withBrowser(async (b) => {
   // Nova tarefa: validação
   await b.click('#new-task-btn'); await b.sleep(200);
   assert.equal(await b.view(), 'view-editor');
+  assert.ok(await b.cleanText(), 'sem "null" no formulário');
   await b.click('#save-task-btn'); await b.sleep(100);
   assert.equal(await b.toast(), 'Escreva o nome da tarefa.');
   assert.equal(await b.view(), 'view-editor');
+  assert.ok(await b.cleanText(), 'sem "null" no formulário');
 
   // Fixa para a Anna, só no dia da semana de hoje
   await b.setValue('#task-title', 'Comer uma fruta');

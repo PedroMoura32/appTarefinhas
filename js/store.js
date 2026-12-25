@@ -16,6 +16,10 @@ const Store = (() => {
    *   3 = responsável (tudo, inclusive a área parental)
    * lockedIn: o perfil não sai sozinho; para sair precisa de uma chave de nível maior (RF12).
    * layout: 'icons' (ícones grandes, para quem não lê) ou 'text' (lista com texto).
+   *
+   * Isabela (3 anos, B5-03) não tem senha própria (secret.type 'none'): fica no nível 2
+   * para que só a Laura e o responsável abram o perfil dela (a Anna, nível 1, não abre),
+   * e como ela não tem chave nenhuma, não consegue abrir nada. Também não sai sozinha.
    */
   function defaultProfiles() {
     return [
@@ -28,6 +32,11 @@ const Store = (() => {
         id: 'filha8', name: 'Laura', avatar: '⭐', color: '#a9c1ff',
         role: 'child', level: 2, lockedIn: false, layout: 'text',
         secret: { type: 'figures', value: ['🦁', '🐸', '🐼'] },
+      },
+      {
+        id: 'filha3', name: 'Isabela', avatar: '🌈', color: '#fff09e',
+        role: 'child', level: 2, lockedIn: true, layout: 'icons',
+        secret: { type: 'none' },
       },
       {
         id: 'pais', name: 'Responsável', avatar: '🔒', color: '#d9d2e3',
@@ -60,6 +69,9 @@ const Store = (() => {
       fixed('filha8', '🧸', 'Ajudar a irmãzinha a guardar os brinquedos'),
       once('filha8', '📕', 'Devolver o livro da biblioteca',
         Util.addDays(today, -5), Util.addDays(today, -1)),
+
+      fixed('filha3', '🪥', 'Escovar os dentes'),
+      fixed('filha3', '🧸', 'Guardar os brinquedos'),
     ];
   }
 
@@ -70,8 +82,28 @@ const Store = (() => {
       tasks: sampleTasks(Util.todayISO()),
       // fixa: "<id>@AAAA-MM-DD" -> timestamp | avulsa: "<id>" -> timestamp
       completions: {},
+      // B5-01: estrela do dia com tudo feito — { [profileId]: { 'AAAA-MM-DD': true } }
+      stars: {},
       security: { attempts: 0, lockoutUntil: 0 },
     };
+  }
+
+  /**
+   * Atualiza dados salvos por versões anteriores do app:
+   * - perfis padrão que ainda não existem (ex.: Isabela) entram antes do responsável;
+   * - "stars" passa a existir.
+   * Devolve true se mudou algo.
+   */
+  function migrate(state) {
+    let changed = false;
+    for (const def of defaultProfiles()) {
+      if (state.profiles.some((p) => p.id === def.id)) continue;
+      const parentIndex = state.profiles.findIndex((p) => p.role === 'parent');
+      state.profiles.splice(parentIndex === -1 ? state.profiles.length : parentIndex, 0, def);
+      changed = true;
+    }
+    if (!isObject(state.stars)) { state.stars = {}; changed = true; }
+    return changed;
   }
 
   /** Apaga marcações de tarefas fixas muito antigas e de tarefas que não existem mais. */
@@ -109,7 +141,8 @@ const Store = (() => {
       && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.level === 'number'
       && isObject(p.secret)
       && ((p.secret.type === 'pin' && typeof p.secret.value === 'string')
-        || (p.secret.type === 'figures' && Array.isArray(p.secret.value))));
+        || (p.secret.type === 'figures' && Array.isArray(p.secret.value))
+        || (p.secret.type === 'none' && p.role === 'child')));
     if (!profilesOk) return false;
     if (!s.profiles.some((p) => p.role === 'parent') || !s.profiles.some((p) => p.role === 'child')) return false;
     return s.tasks.every((t) => isObject(t) && typeof t.id === 'string'
@@ -135,6 +168,7 @@ const Store = (() => {
             attempts: isObject(sec) && Number.isFinite(sec.attempts) ? sec.attempts : 0,
             lockoutUntil: isObject(sec) && Number.isFinite(sec.lockoutUntil) ? sec.lockoutUntil : 0,
           };
+          if (migrate(state)) save(state);
           return prune(state);
         }
         console.error('[Tarefinhas] Dados em formato inesperado; guardando cópia');

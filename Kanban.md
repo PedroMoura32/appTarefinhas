@@ -24,27 +24,11 @@ Atualizado em: 25/12/2026
 
 ## Backlog
 
-### B6-02 · Tela inicial: "Responsável" vira "Área do Responsável"
-- Bloco: B6 · Ajustes visuais
-- Prioridade: Média
-- Pronto quando: o botão discreto do responsável na tela inicial mostra "Área do Responsável" no lugar de "Responsável"
-- Nota: pedido do Pedro em 25/12/2026. Hoje o texto vem do nome do perfil (`name: 'Responsável'` em `defaultProfiles()`, `js/store.js`), que também aparece como título na tela do PIN; decidir na hora se troca só o rótulo da tela inicial ou o nome do perfil todo. Quem já tem dados salvos no aparelho precisa de uma migração simples (o padrão só vale no primeiro uso)
-
-### B5-01 · Recompensas visuais (estrelinhas, pontos, bônus)
+### B5-04 · Pontos trocáveis por prêmios
 - Bloco: B5 · Versão 2
 - Prioridade: Baixa
-- Pronto quando: a definir com o Pedro quando a v1 estiver em uso
-
-### B5-02 · Confete ou animação curta ao marcar tarefa
-- Bloco: B5 · Versão 2
-- Prioridade: Baixa
-- Pronto quando: marcar uma tarefa dispara uma animação curta (sem pontuação) e respeita "reduzir movimento" do aparelho
-- Nota: o MouseGame já tem um `confetti.js` que pode servir de base
-
-### B5-03 · Perfil próprio da filha de 3 anos
-- Bloco: B5 · Versão 2
-- Prioridade: Baixa
-- Pronto quando: a definir; o modelo de níveis em `js/store.js` já comporta um perfil novo
+- Pronto quando: a definir com o Pedro numa versão futura; ideia: tarefas valem pontos, o responsável cadastra prêmios com preço (ex.: sorvete = 20 pontos) e registra as trocas, e a criança vê o saldo e o que falta para cada prêmio
+- Nota: pedido do Pedro em 25/12/2026 como evolução das estrelas (B5-01). Pontos de trabalho levantados: (1) saldo que precisa de histórico confiável (ganhos e gastos), não só um número, para não "sumir ponto" ao editar/excluir tarefa ou desmarcar; (2) regras a decidir: pontos por tarefa ou por dia, atrasada vale?, desmarcar depois de trocar; (3) telas novas: cadastro de prêmios e trocas na área parental, saldo/vitrine para a criança (a Anna não lê números); (4) tudo fica só no aparelho — trocar de celular ou limpar dados zera o saldo, o que dói mais com pontos que com estrelas; vale pensar em exportar/importar antes. As estrelas já gravadas por dia podem virar a base dos pontos
 
 ## Em andamento
 
@@ -64,6 +48,36 @@ Atualizado em: 25/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B5-03 · Perfil próprio da filha de 3 anos
+- Bloco: B5 · Versão 2
+- Prioridade: Baixa
+- Pronto quando: a definir; o modelo de níveis em `js/store.js` já comporta um perfil novo
+- Nota: 25/12/2026 — decisão do Pedro: perfil da **Isabela**, sem senha própria; quem abre é a Laura ou o responsável, e ela não sai sozinha. Implementado com `secret: { type: 'none' }` no nível 2 (a Anna, nível 1, não abre; a Isabela não tem chave, então não abre nada); para sair vale a mesma chave que abre. Layout de ícones grandes; a Laura ganhou o atalho "Abrir o perfil de Isabela"; na área parental a linha de senha dela explica que abre com a senha da Laura ou do responsável (sem botão Trocar)
+- Nota: migração (`migrate()` em `js/store.js`): quem já tinha o app ganha a Isabela (antes do responsável, sem tarefas) e o campo de estrelas, sem mexer no que já existia
+- Nota: **achado e corrigido** — telas com partes ausentes (ex.: perfil sem atalhos, como o da Anna desde a v1) escreviam o texto "null" na tela. Novo `Util.fill()` ignora partes ausentes; o harness ganhou `cleanText()` e os testes conferem as telas principais (provado: com o jeito antigo, a regressão falha na tela da Anna)
+- Nota: testes em `tests/v2-estrelas-isabela.mjs` e `tests/regras.mjs`
+
+### B5-01 · Recompensas visuais (estrelinhas, pontos, bônus)
+- Bloco: B5 · Versão 2
+- Prioridade: Baixa
+- Pronto quando: a definir com o Pedro quando a v1 estiver em uso
+- Nota: 25/12/2026 — decisão do Pedro: **estrela por dia** (pontos trocáveis por prêmios ficam para uma versão futura, ver B5-04). Um dia vale ⭐ quando todas as tarefas daquele dia (menos as atrasadas) estão feitas; a estrela de hoje acompanha marcar/desmarcar e os dias passados ficam gravados em `state.stars`. Fileira segunda→domingo no topo do perfil ("N estrelas nesta semana"), aviso "Você ganhou a estrela de hoje! ⭐" e, na área parental, "⭐ N nesta semana" em cada filha
+- Nota: regra em `Tasks.isDayComplete/updateStar/weekStars`; se o responsável acrescentar tarefa depois da estrela ganha, ela continua (só muda quando a criança marca/desmarca)
+
+### B5-02 · Confete ou animação curta ao marcar tarefa
+- Bloco: B5 · Versão 2
+- Prioridade: Baixa
+- Pronto quando: marcar uma tarefa dispara uma animação curta (sem pontuação) e respeita "reduzir movimento" do aparelho
+- Nota: o MouseGame já tem um `confetti.js` que pode servir de base
+- Nota: 25/12/2026 — `js/confetti.js` (canvas por cima de tudo, sem receber toques, some em ~1,3 s): 40 pedacinhos saindo da tarefa marcada, 120 quando o dia fica completo; desmarcar e tarefa atrasada não soltam; sair do perfil limpa; com "reduzir movimento" ligado não aparece. Testado em `tests/confete.mjs`
+
+### B6-02 · Tela inicial: "Responsável" vira "Área do Responsável"
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Média
+- Pronto quando: o botão discreto do responsável na tela inicial mostra "Área do Responsável" no lugar de "Responsável"
+- Nota: pedido do Pedro em 25/12/2026. Hoje o texto vem do nome do perfil (`name: 'Responsável'` em `defaultProfiles()`, `js/store.js`), que também aparece como título na tela do PIN; decidir na hora se troca só o rótulo da tela inicial ou o nome do perfil todo. Quem já tem dados salvos no aparelho precisa de uma migração simples (o padrão só vale no primeiro uso)
+- Nota: 25/12/2026 — decidido trocar só o rótulo: botão da tela inicial e título da tela do PIN mostram "Área do Responsável"; o nome guardado do perfil continua "Responsável", então não precisou migrar dados. Coberto em `tests/regressao-geral.mjs`
 
 ### B4-02 · Testes das regras de acesso e bloqueio
 - Bloco: B4 · Qualidade

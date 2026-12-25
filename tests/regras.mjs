@@ -104,7 +104,7 @@ import { loadLogic, eqJSON } from './lib/logic.mjs';
   // Dados ilegíveis: guarda cópia antes de recomeçar com o padrão
   storage['tarefinhas:v1'] = '{isso não é json';
   const fresh = Store.load();
-  assert.equal(fresh.profiles.length, 3, 'recomeça com o padrão');
+  assert.equal(fresh.profiles.length, 4, 'recomeça com o padrão');
   assert.ok(Object.keys(storage).some((k) => k.startsWith('tarefinhas:v1:backup-')), 'guardou cópia dos dados ilegíveis');
   assert.ok(logged.some((m) => m.includes('Dados corrompidos')), 'avisou no console');
 }
@@ -123,7 +123,7 @@ import { loadLogic, eqJSON } from './lib/logic.mjs';
     const { Store, storage } = loadLogic();
     storage['tarefinhas:v1'] = raw;
     const s = Store.load();
-    assert.equal(s.profiles.length, 3, `formato errado vira padrão: ${raw.slice(0, 40)}`);
+    assert.equal(s.profiles.length, 4, `formato errado vira padrão: ${raw.slice(0, 40)}`);
     assert.ok(Object.keys(storage).some((k) => k.startsWith('tarefinhas:v1:backup-')), `guardou cópia: ${raw.slice(0, 40)}`);
   }
 
@@ -137,6 +137,65 @@ import { loadLogic, eqJSON } from './lib/logic.mjs';
   assert.equal(again.profiles[0].name, 'Mantida', 'não descarta dados bons');
   assert.equal(again.security.attempts, 0);
   assert.equal(again.security.lockoutUntil, 0);
+}
+
+// ---------- Estrela do dia (B5-01) ----------
+{
+  const { Util, Store, Tasks } = loadLogic();
+  const s = Store.load();
+  const t = Util.todayISO();
+  const anna = () => Tasks.forProfile(s, 'filha5', t).filter((i) => i.status !== 'overdue');
+
+  assert.equal(Tasks.updateStar(s, 'filha5', t), false, 'sem nada feito, sem estrela');
+  for (const { task } of anna()) Tasks.toggle(s, task, t);
+  assert.equal(Tasks.updateStar(s, 'filha5', t), true, 'tudo feito ganha a estrela');
+  Tasks.toggle(s, anna()[0].task, t);
+  assert.equal(Tasks.updateStar(s, 'filha5', t), false, 'desmarcar tira a estrela de hoje');
+
+  const vazio = { ...s, tasks: [] };
+  assert.equal(Tasks.isDayComplete(vazio, 'filha5', t), false, 'dia sem tarefas não vale estrela');
+
+  // Semana de segunda a domingo, com a de hoje marcada
+  const week = Tasks.weekStars(s, 'filha5', t);
+  assert.equal(week.length, 7);
+  assert.equal(week[0].weekday, 1, 'começa na segunda');
+  assert.equal(week[6].weekday, 0, 'termina no domingo');
+  assert.equal(week.filter((d) => d.today).length, 1);
+  assert.ok(week.every((d) => (d.iso > t) === d.future));
+
+  // Dias passados ficam como estavam, mesmo que as tarefas mudem depois
+  s.stars.filha5[week[0].iso] = true;
+  Tasks.updateStar(s, 'filha5', t);
+  assert.equal(Tasks.weekStars(s, 'filha5', t)[0].earned, true, 'estrela passada não some');
+}
+
+// ---------- Isabela e migração (B5-03) ----------
+{
+  const { Store } = loadLogic();
+  const s = Store.load();
+  const isa = s.profiles.find((p) => p.id === 'filha3');
+  assert.equal(isa.name, 'Isabela');
+  assert.equal(isa.secret.type, 'none', 'sem senha própria');
+  assert.equal(isa.lockedIn, true, 'não sai sozinha');
+  assert.equal(isa.level, 2, 'nível da Laura: Anna não abre');
+  eqJSON(s.profiles.map((p) => p.id), ['filha5', 'filha8', 'filha3', 'pais']);
+}
+{
+  // Dados salvos por uma versão anterior (sem Isabela e sem estrelas)
+  const { Store, storage } = loadLogic();
+  const old = Store.load();
+  old.profiles = old.profiles.filter((p) => p.id !== 'filha3');
+  old.tasks = old.tasks.filter((t) => t.profileId !== 'filha3');
+  delete old.stars;
+  old.profiles[0].name = 'Aninha';
+  storage['tarefinhas:v1'] = JSON.stringify(old);
+
+  const migrated = Store.load();
+  eqJSON(migrated.profiles.map((p) => p.id), ['filha5', 'filha8', 'filha3', 'pais'], 'Isabela entra antes do responsável');
+  assert.equal(migrated.profiles[0].name, 'Aninha', 'migração não mexe no que já existia');
+  eqJSON(migrated.stars, {}, 'estrelas passam a existir');
+  assert.equal(migrated.tasks.some((t) => t.profileId === 'filha3'), false, 'não inventa tarefas na migração');
+  assert.ok(JSON.parse(storage['tarefinhas:v1']).profiles.some((p) => p.id === 'filha3'), 'migração foi salva');
 }
 
 console.log('OK — regras');

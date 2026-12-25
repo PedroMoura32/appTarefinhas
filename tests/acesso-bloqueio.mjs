@@ -138,7 +138,7 @@ await withBrowser(async (b) => {
     await b.ev(`localStorage.setItem('tarefinhas:v1', ${JSON.stringify(raw)})`);
     await b.reload();
     assert.equal(await b.view(), 'view-home', `abre com dados ${raw}`);
-    assert.equal(await b.ev(`document.querySelectorAll('.profile-card').length`), 3);
+    assert.equal(await b.ev(`document.querySelectorAll('.profile-card').length`), 4);
     assert.equal(await b.ev(`!!document.getElementById('error-fallback')`), false, `sem tela de erro com ${raw}`);
     assert.ok(await b.ev(`Object.keys(localStorage).some(k => k.startsWith('tarefinhas:v1:backup-'))`), 'guardou cópia');
     await b.ev(`Object.keys(localStorage).filter(k => k.includes('backup')).forEach(k => localStorage.removeItem(k))`);

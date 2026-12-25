@@ -61,5 +61,13 @@ const Util = (() => {
     return node;
   }
 
-  return { todayISO, parseISO, addDays, weekday, formatLong, formatShort, uid, el };
+  /**
+   * Troca o conteúdo de um elemento. Partes ausentes (null/false) são ignoradas —
+   * replaceChildren puro escreveria o texto "null" na tela.
+   */
+  function fill(node, ...children) {
+    node.replaceChildren(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+  }
+
+  return { todayISO, parseISO, addDays, weekday, formatLong, formatShort, uid, el, fill };
 })();

@@ -16,7 +16,7 @@
      e aumente VERSION.
    ============================================================ */
 
-const VERSION = 'v6';
+const VERSION = 'v9';
 const CACHE_PREFIX = 'tarefinhas-';
 const CACHE = CACHE_PREFIX + VERSION;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // não verifica de novo antes de 1 dia
@@ -29,6 +29,7 @@ const PRECACHE = [
   'js/util.js',
   'js/store.js',
   'js/tasks.js',
+  'js/confetti.js',
   'js/app.js',
   'js/pwa.js',
   'manifest.webmanifest',

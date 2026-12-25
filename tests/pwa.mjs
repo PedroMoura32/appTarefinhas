@@ -73,7 +73,7 @@ try {
     server.setOnline(false);
     await b.send('Page.reload', {}); await b.sleep(1500);
     assert.equal(await b.view(), 'view-home', 'abre sem internet');
-    assert.equal(await b.ev(`document.querySelectorAll('.profile-card').length`), 3);
+    assert.equal(await b.ev(`document.querySelectorAll('.profile-card').length`), 4);
     server.setOnline(true);
 
     // ---------- B2-04: tela amigável de erro ----------

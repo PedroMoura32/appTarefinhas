@@ -141,6 +141,9 @@ export async function withBrowser(fn, opts = {}) {
     const hint = () => ev(`document.querySelector('${V} .hint').textContent`);
     const toast = () => ev(`document.getElementById('toast').textContent`);
     const stored = () => ev(`JSON.parse(localStorage.getItem('tarefinhas:v1'))`);
+    /** A tela visível não tem "null"/"undefined" escrito por engano? (Achado no B5-03.)
+        Sem \b de propósito: o textContent junta os textos sem espaço ("dezembronull"). */
+    const cleanText = () => ev(`!/null|undefined|NaN/.test(document.querySelector('${V}').textContent)`);
 
     /** Toca no cartão de perfil da tela inicial que contém esse nome. */
     const card = async (name) => {
@@ -167,7 +170,7 @@ export async function withBrowser(fn, opts = {}) {
 
     const b = {
       send, ev, click, clickText, setValue, shot, sleep, setViewport, goto, reload,
-      view, h1, hint, toast, stored, card, figs, digits, parentLogin, exit, back,
+      view, h1, hint, toast, stored, cleanText, card, figs, digits, parentLogin, exit, back,
       consoleErrors, port,
     };
     await fn(b);

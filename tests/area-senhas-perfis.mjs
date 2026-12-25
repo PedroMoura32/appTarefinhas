@@ -15,6 +15,7 @@ await withBrowser(async (b) => {
   // ---------- B3-03: bichinhos da Anna ----------
   await trocar(b, 'filha5'); await b.sleep(200);
   assert.equal(await b.h1(), 'Nova senha de Anna');
+  assert.ok(await b.cleanText(), 'sem "null" na troca de senha');
   await b.figs(SENHAS.laura);
   assert.equal(await b.hint(), 'Essa sequência já é de Laura. Escolha outra.');
 
@@ -49,6 +50,7 @@ await withBrowser(async (b) => {
   // ---------- B3-04: perfis ----------
   await editar(b, 'filha5'); await b.sleep(200);
   assert.equal(await b.view(), 'view-profile');
+  assert.ok(await b.cleanText(), 'sem "null" na edição de perfil');
   await b.setValue('#profile-name', '  '); await salvarPerfil(b);
   assert.equal(await b.toast(), 'Escreva o nome.');
   await b.setValue('#profile-name', 'laura'); await salvarPerfil(b);

@@ -10,7 +10,7 @@ await withBrowser(async (b) => {
   // Tela inicial (RF01)
   assert.equal(await b.view(), 'view-home');
   const cards = await b.ev(`[...document.querySelectorAll('.profile-card')].map(c=>c.textContent)`);
-  assert.equal(cards.length, 3);
+  assert.equal(cards.length, 4);
   assert.ok(cards[0].includes('Anna') && cards[1].includes('Laura'));
 
   // Senha errada não entra e balança (RF02)
@@ -23,6 +23,7 @@ await withBrowser(async (b) => {
   await b.figs(SENHAS.anna);
   assert.equal(await b.view(), 'view-tasks');
   assert.equal(await b.h1(), 'Olá, Anna!');
+  assert.ok(await b.cleanText(), 'sem "null" escrito na tela da Anna');
   const total = await b.ev(`document.querySelectorAll('.task:not(.overdue)').length`);
   assert.ok(total > 0, 'Anna tem tarefas hoje');
   await b.click('.task.pending'); await b.sleep(100);
@@ -53,9 +54,11 @@ await withBrowser(async (b) => {
   // Laura abre o perfil da Anna com a própria senha (RF11)
   await b.card('Laura'); await b.figs(SENHAS.laura);
   assert.equal(await b.h1(), 'Olá, Laura!');
+  assert.ok(await b.cleanText(), 'sem "null" na tela da Laura');
   await b.clickText('.btn-soft', 'Anna'); await b.sleep(150);
   await b.figs(SENHAS.laura);
   assert.equal(await b.h1(), 'Olá, Anna!');
+  assert.ok(await b.cleanText(), 'sem "null" escrito na tela da Anna');
   await b.exit(); await b.figs(SENHAS.laura);
 
   // Listas isoladas (RF03): a tarefa marcada da Anna não aparece na Laura
@@ -64,11 +67,14 @@ await withBrowser(async (b) => {
   await b.exit();
 
   // Área do responsável só com PIN (RF06): sem opção de bichinhos
+  assert.equal(await b.ev(`document.querySelector('.profile-card.is-parent .profile-name').textContent`), 'Área do Responsável', 'B6-02');
   await b.click('.profile-card.is-parent'); await b.sleep(150);
+  assert.equal(await b.h1(), 'Área do Responsável', 'título da tela do PIN');
   assert.equal(await b.ev(`!!document.querySelector('.view:not([hidden]) .figure-pad:not(.pin-pad)')`), false, 'só teclado de PIN');
   assert.equal(await b.ev(`!!document.querySelector('.view:not([hidden]) .link-btn')`), false, 'sem trocar para bichinhos');
   await b.digits(SENHAS.pin);
   assert.equal(await b.view(), 'view-parent');
+  assert.ok(await b.cleanText(), 'sem "null" na área parental');
   await b.shot('regressao-area-parental');
 
   assert.deepEqual(b.consoleErrors, [], 'sem erros no console');
