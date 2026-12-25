@@ -32,6 +32,10 @@ Atualizado em: 25/12/2026
 
 ## Em andamento
 
+## Impedimento
+
+## Concluído
+
 ### B2-05 · Publicar no GitHub Pages e instalar no celular
 - Bloco: B2 · PWA no Android
 - Prioridade: Alta
@@ -39,10 +43,7 @@ Atualizado em: 25/12/2026
 - Depende de: B2-02 (para as atualizações chegarem certinho ao app instalado)
 - Nota: 25/12/2026 — Pages ativado pelo Pedro; conferido pelo terminal que `https://pedromoura32.github.io/appTarefinhas/` responde, com `sw.js` na v5 e o manifest servido como `application/manifest+json`. Falta o Pedro instalar no Android e confirmar ícone e abertura sem internet
 - Nota: 25/12/2026 — Pedro confirmou no Android: instala com ícone na tela inicial e abre como app. Falta só conferir no aparelho a abertura sem internet (modo avião depois de já ter aberto uma vez); no teste automático (`tests/pwa.mjs`) ela funciona
-
-## Impedimento
-
-## Concluído
+- Nota: 25/12/2026 — Pedro confirmou no Android a abertura em modo avião depois da primeira visita. Pages ativo em `https://pedromoura32.github.io/appTarefinhas/`, app instalado com ícone e funcionando offline
 
 ### B6-03 · Seta de voltar mais bonita
 - Bloco: B6 · Ajustes visuais
