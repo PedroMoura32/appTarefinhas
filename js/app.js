@@ -11,20 +11,20 @@
   const PIN_LEN = 4;
 
   let state = Store.load();
-  const session = { current: null, unlock: null, parentKid: null, draft: null };
+  const session = { current: null, unlock: null, parentKid: null, draft: null, secretEdit: null };
   let idleTimer = null;
   let lockoutTicker = null;
 
   // ---------- Infra ----------
 
-  const VIEWS = ['home', 'unlock', 'tasks', 'parent', 'editor'];
+  const VIEWS = ['home', 'unlock', 'tasks', 'parent', 'editor', 'secret'];
 
   function show(name) {
     const target = document.getElementById(`view-${name}`);
     const switching = target.hidden;
     VIEWS.forEach((v) => { document.getElementById(`view-${v}`).hidden = v !== name; });
     if (switching) window.scrollTo(0, 0);
-    if (name !== 'unlock') stopLockoutTicker();
+    if (name !== 'unlock' && name !== 'secret') stopLockoutTicker();
     currentView = name;
     syncHistory(name);
     resetIdle();
@@ -57,6 +57,7 @@
     tasks: () => exitProfile(profileById(session.current)),
     parent: () => goHome(),
     editor: () => closeEditor(),
+    secret: () => closeSecretEditor(),
   };
 
   window.addEventListener('popstate', () => {
@@ -110,6 +111,7 @@
     session.current = null;
     session.unlock = null;
     session.draft = null;
+    session.secretEdit = null;
     clearTimeout(idleTimer);
 
     const grid = document.getElementById('profile-grid');
@@ -170,17 +172,6 @@
     const waitMs = lockoutRemaining();
     const locked = waitMs > 0;
     const isFigures = u.mode === 'figures';
-    const len = isFigures ? FIGURE_LEN : PIN_LEN;
-
-    const slots = el('div', {
-      class: `slots${isFigures ? '' : ' pin'}${shake ? ' shake' : ''}`,
-      'aria-label': `${u.input.length} de ${len}`,
-    }, Array.from({ length: len }, (_, i) => {
-      const filled = u.input[i] !== undefined;
-      return el('span', { class: `slot${filled ? ' filled' : ''}` },
-        filled ? (isFigures ? u.input[i] : '●') : '');
-    }));
-
     const hint = locked
       ? `Muitas tentativas. Espere ${Math.ceil(waitMs / 1000)} segundos.`
       : u.hints[u.mode];
@@ -192,8 +183,10 @@
         avatar(u.target, 'unlock-avatar'),
         el('h1', {}, u.title),
         el('p', { class: `hint${locked ? ' is-locked' : ''}` }, hint)),
-      slots,
-      isFigures ? figurePad(locked) : pinPad(locked),
+      slotsRow(u.input, isFigures, shake),
+      isFigures
+        ? figurePad({ locked, canErase: u.input.length > 0, onPick: pushInput, onErase: popInput })
+        : pinPad({ locked, onPick: pushInput, onErase: popInput }),
       u.minLevel <= maxFigureLevel()
         ? el('button', { type: 'button', class: 'link-btn', onclick: switchMode },
           isFigures ? 'Sou o responsável' : 'Usar os bichinhos')
@@ -204,21 +197,35 @@
     if (locked) startLockoutTicker();
   }
 
-  function figurePad(locked) {
+  // Peças da senha, usadas ao entrar (unlock) e ao trocar senha (secret).
+
+  /** Casinhas que vão sendo preenchidas: bichinhos aparecem, números viram ●. */
+  function slotsRow(input, isFigures, shake) {
+    const len = isFigures ? FIGURE_LEN : PIN_LEN;
+    return el('div', {
+      class: `slots${isFigures ? '' : ' pin'}${shake ? ' shake' : ''}`,
+      'aria-label': `${input.length} de ${len}`,
+    }, Array.from({ length: len }, (_, i) => {
+      const filled = input[i] !== undefined;
+      return el('span', { class: `slot${filled ? ' filled' : ''}` },
+        filled ? (isFigures ? input[i] : '●') : '');
+    }));
+  }
+
+  function figurePad({ locked, canErase, onPick, onErase }) {
     return el('div', { class: 'pad-wrap' },
       el('div', { class: 'figure-pad' }, Store.ANIMALS.map((animal) =>
         el('button', {
           type: 'button', class: 'figure-btn', disabled: locked,
-          'aria-label': `Bichinho ${animal}`, onclick: () => pushInput(animal),
+          'aria-label': `Bichinho ${animal}`, onclick: () => onPick(animal),
         }, animal))),
       el('div', { class: 'pad-actions' },
         el('button', {
-          type: 'button', class: 'btn', disabled: locked || !session.unlock.input.length,
-          onclick: popInput,
+          type: 'button', class: 'btn', disabled: locked || !canErase, onclick: onErase,
         }, '⌫ Apagar')));
   }
 
-  function pinPad(locked) {
+  function pinPad({ locked, onPick, onErase }) {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', null, '0', '⌫'];
     return el('div', { class: 'pad-wrap' },
       el('div', { class: 'figure-pad pin-pad' }, keys.map((k) => {
@@ -227,9 +234,34 @@
         return el('button', {
           type: 'button', class: 'figure-btn pin-btn', disabled: locked,
           'aria-label': isBack ? 'Apagar' : k,
-          onclick: isBack ? popInput : () => pushInput(k),
+          onclick: isBack ? onErase : () => onPick(k),
         }, k);
       })));
+  }
+
+  function sameSequence(a, b) {
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+  }
+
+  function secretMatches(secret, typed) {
+    return secret.type === 'pin' ? typed.join('') === secret.value : sameSequence(secret.value, typed);
+  }
+
+  /** Erro de senha: conta para a trava de 5 erros seguidos. */
+  function registerFailure() {
+    state.security.attempts += 1;
+    if (state.security.attempts >= MAX_ATTEMPTS) {
+      state.security.attempts = 0;
+      state.security.lockoutUntil = Date.now() + LOCKOUT_MS;
+    }
+    persist();
+    if (navigator.vibrate) navigator.vibrate(200);
+  }
+
+  function clearFailures() {
+    state.security.attempts = 0;
+    state.security.lockoutUntil = 0;
+    persist();
   }
 
   /** Desiste da senha. Zera o pedido antes, para uma conferência pendente não abrir nada. */
@@ -269,32 +301,20 @@
   function verify() {
     const u = session.unlock;
     if (!u) return;
-    const typed = u.input;
-    const match = state.profiles.find((p) => {
-      if (p.level < u.minLevel || p.secret.type !== u.mode) return false;
-      if (p.secret.type === 'pin') return typed.join('') === p.secret.value;
-      return p.secret.value.length === typed.length && p.secret.value.every((v, i) => v === typed[i]);
-    });
+    const match = state.profiles.find((p) =>
+      p.level >= u.minLevel && p.secret.type === u.mode && secretMatches(p.secret, u.input));
 
     if (match) {
-      state.security.attempts = 0;
-      state.security.lockoutUntil = 0;
-      persist();
+      clearFailures();
       session.unlock = null;
       u.onSuccess(match);
       return;
     }
 
     // Erro: mesma resposta para senha errada e para senha de nível insuficiente.
-    state.security.attempts += 1;
-    if (state.security.attempts >= MAX_ATTEMPTS) {
-      state.security.attempts = 0;
-      state.security.lockoutUntil = Date.now() + LOCKOUT_MS;
-    }
-    persist();
+    registerFailure();
     u.input = [];
     u.busy = false;
-    if (navigator.vibrate) navigator.vibrate(200);
     renderUnlock({ shake: true });
   }
 
@@ -302,7 +322,8 @@
     if (lockoutTicker) return;
     lockoutTicker = setInterval(() => {
       if (!lockoutRemaining()) stopLockoutTicker();
-      renderUnlock();
+      if (currentView === 'secret') renderSecretEditor();
+      else renderUnlock();
     }, 1000);
   }
 
@@ -481,20 +502,148 @@
               el('button', { type: 'button', class: 'btn danger', onclick: () => removeTask(task) }, 'Remover'))))
           : el('p', { class: 'muted' }, 'Nenhuma tarefa atrasada 👍')),
 
-      el('section', { class: 'card' },
-        el('h2', {}, 'Senhas atuais'),
-        kids.map((kid) => el('div', { class: 'row' },
-          avatar(kid, 'mini-avatar'),
-          el('div', { class: 'row-main' }, kid.name),
-          el('span', { class: 'figures-inline' }, kid.secret.value.join(' ')))),
-        el('p', { class: 'muted small' }, 'A troca de senhas chega na próxima versão.')),
+      el('section', { class: 'card', id: 'manage-secrets' },
+        el('h2', {}, 'Senhas'),
+        state.profiles.map((p) => el('div', { class: 'row compact', 'data-profile-id': p.id },
+          avatar(p, 'mini-avatar'),
+          el('div', { class: 'row-main' },
+            el('div', { class: 'row-title' }, p.role === 'parent' ? 'PIN do responsável' : p.name),
+            p.secret.type === 'figures'
+              ? el('div', { class: 'figures-inline' }, p.secret.value.join(' '))
+              : el('div', { class: 'muted' }, '● ● ● ●')),
+          el('button', { type: 'button', class: 'btn', onclick: () => openSecretEditor(p) }, 'Trocar')))),
 
       el('section', { class: 'card soon' },
         el('h2', {}, 'Em construção'),
-        el('p', { class: 'muted' }, 'Trocar senhas, nomes, cores e avatares.')),
+        el('p', { class: 'muted' }, 'Trocar nomes, cores e avatares.')),
     );
 
     show('parent');
+  }
+
+  // ---------- Trocar senhas (B3-03) ----------
+  // Bichinhos: nova sequência + confirmação; não pode repetir a de outra filha.
+  // PIN: pede o PIN atual antes (erros contam para a trava de 5 tentativas).
+
+  function openSecretEditor(profile) {
+    session.secretEdit = {
+      profileId: profile.id,
+      type: profile.secret.type,
+      step: profile.secret.type === 'pin' ? 'current' : 'new',
+      first: null,
+      input: [],
+      busy: false,
+    };
+    renderSecretEditor();
+  }
+
+  function closeSecretEditor() {
+    session.secretEdit = null;
+    renderParent();
+  }
+
+  function renderSecretEditor({ shake = false, message = null } = {}) {
+    const s = session.secretEdit;
+    if (!s) return;
+    const profile = profileById(s.profileId);
+    const isFigures = s.type === 'figures';
+    const waitMs = s.step === 'current' ? lockoutRemaining() : 0;
+    const locked = waitMs > 0;
+
+    const titles = {
+      current: 'PIN atual',
+      new: isFigures ? `Nova senha de ${profile.name}` : 'Novo PIN',
+      confirm: 'Repita para confirmar',
+    };
+    const hints = {
+      current: 'Digite o PIN atual do responsável',
+      new: isFigures ? 'Toque em 3 bichinhos, na ordem que ela vai lembrar' : 'Digite 4 números',
+      confirm: isFigures ? 'Toque nos mesmos 3 bichinhos, na mesma ordem' : 'Digite o novo PIN de novo',
+    };
+    const hint = locked ? `Muitas tentativas. Espere ${Math.ceil(waitMs / 1000)} segundos.` : (message || hints[s.step]);
+
+    document.getElementById('view-secret').replaceChildren(
+      el('header', { class: 'topbar' },
+        el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: closeSecretEditor }, '←')),
+      el('div', { class: 'unlock-head' },
+        avatar(profile, 'unlock-avatar'),
+        el('h1', {}, titles[s.step]),
+        el('p', { class: `hint${locked || message ? ' is-locked' : ''}` }, hint)),
+      slotsRow(s.input, isFigures, shake),
+      isFigures
+        ? figurePad({ locked, canErase: s.input.length > 0, onPick: secretPush, onErase: secretPop })
+        : pinPad({ locked, onPick: secretPush, onErase: secretPop }),
+    );
+
+    if (document.getElementById('view-secret').hidden) show('secret');
+    if (locked) startLockoutTicker();
+  }
+
+  function secretPush(value) {
+    const s = session.secretEdit;
+    if (!s || s.busy || (s.step === 'current' && lockoutRemaining())) return;
+    s.input.push(value);
+    renderSecretEditor();
+    if (s.input.length === (s.type === 'figures' ? FIGURE_LEN : PIN_LEN)) {
+      s.busy = true;
+      setTimeout(secretAdvance, 180);
+    }
+  }
+
+  function secretPop() {
+    const s = session.secretEdit;
+    if (!s || s.busy) return;
+    s.input.pop();
+    renderSecretEditor();
+  }
+
+  function secretAdvance() {
+    const s = session.secretEdit;
+    if (!s) return;
+    const profile = profileById(s.profileId);
+    const typed = s.input;
+    s.input = [];
+    s.busy = false;
+
+    if (s.step === 'current') {
+      if (secretMatches(profile.secret, typed)) {
+        clearFailures();
+        s.step = 'new';
+        renderSecretEditor();
+      } else {
+        registerFailure();
+        renderSecretEditor({ shake: true, message: 'PIN errado. Tente de novo.' });
+      }
+      return;
+    }
+
+    if (s.step === 'new') {
+      if (s.type === 'figures') {
+        const owner = state.profiles.find((p) => p.id !== profile.id
+          && p.secret.type === 'figures' && sameSequence(p.secret.value, typed));
+        if (owner) {
+          renderSecretEditor({ shake: true, message: `Essa sequência já é de ${owner.name}. Escolha outra.` });
+          return;
+        }
+      }
+      s.first = typed;
+      s.step = 'confirm';
+      renderSecretEditor();
+      return;
+    }
+
+    // Confirmação
+    if (!sameSequence(s.first, typed)) {
+      s.first = null;
+      s.step = 'new';
+      renderSecretEditor({ shake: true, message: 'Não ficou igual. Vamos começar de novo.' });
+      return;
+    }
+    profile.secret.value = s.type === 'pin' ? typed.join('') : [...typed];
+    persist();
+    session.secretEdit = null;
+    toast(s.type === 'pin' ? 'PIN trocado.' : `Senha de ${profile.name} trocada.`);
+    renderParent();
   }
 
   /** Linha de uma tarefa na lista de gerenciamento, com Editar e Excluir. */

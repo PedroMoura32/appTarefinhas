@@ -22,7 +22,7 @@ Para instalar no Android, publique em HTTPS (ex.: GitHub Pages), abra no Chrome 
 | Laura (8) | 🦁 🐸 🐼 | O próprio e o da de 5 |
 | Responsável | PIN `1234` | Tudo, inclusive a área parental |
 
-Nomes, cores, avatares e senhas ficam em `defaultProfiles()` em `js/store.js` (a edição pela área parental vem na próxima versão). Os padrões só valem na primeira execução; depois disso vale o que está no `localStorage`.
+Troque as senhas logo no primeiro uso, pela **Área do responsável → Senhas**. Nomes, cores e avatares ainda ficam em `defaultProfiles()` em `js/store.js`. Os padrões só valem na primeira execução; depois disso vale o que está salvo no aparelho (`localStorage`).
 
 ## Estrutura
 

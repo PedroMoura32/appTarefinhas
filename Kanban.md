@@ -30,12 +30,6 @@ Atualizado em: 25/12/2026
 - Pronto quando: o repositório `PedroMoura32/appTarefinhas` está com o Pages ativo, o app abre em HTTPS no Chrome do Android, instala com ícone na tela inicial e abre offline depois da primeira visita
 - Depende de: B2-02 (para as atualizações chegarem certinho ao app instalado)
 
-### B3-03 · Trocar senhas (bichinhos e PIN)
-- Bloco: B3 · Área do responsável
-- Prioridade: Alta
-- Pronto quando: o responsável troca a sequência de bichinhos de cada filha e o próprio PIN; o app recusa duas filhas com a mesma sequência e pede o PIN atual antes de trocar o PIN
-- Nota: hoje as senhas padrão (🐶🐱🐰, 🦁🐸🐼, 1234) só mudam editando `js/store.js`
-
 ### B3-04 · Editar nome, avatar e cor dos perfis
 - Bloco: B3 · Área do responsável
 - Prioridade: Baixa
@@ -79,6 +73,16 @@ Atualizado em: 25/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B3-03 · Trocar senhas (bichinhos e PIN)
+- Bloco: B3 · Área do responsável
+- Prioridade: Alta
+- Pronto quando: o responsável troca a sequência de bichinhos de cada filha e o próprio PIN; o app recusa duas filhas com a mesma sequência e pede o PIN atual antes de trocar o PIN
+- Nota: hoje as senhas padrão (🐶🐱🐰, 🦁🐸🐼, 1234) só mudam editando `js/store.js`
+- Nota: 25/12/2026 — cartão "Senhas" na área parental (Anna, Laura e PIN, cada um com "Trocar"); tela própria `view-secret` que reaproveita a grade de bichinhos e o teclado da tela de entrar. Bichinhos: nova sequência + confirmação; recusa sequência que já é de outra filha. PIN: pede o atual (erro conta para a trava de 5 tentativas), depois novo + confirmação. Confirmação diferente recomeça a troca
+- Nota: o código da senha foi separado em peças (`slotsRow`, `figurePad`, `pinPad`, `secretMatches`, `registerFailure`) usadas pela entrada e pela troca, sem mudar o comportamento da entrada
+- Nota: testado no Chrome headless (tela de celular): sequência da Laura recusada para a Anna; confirmação errada recomeça; Apagar no meio; PIN atual errado recusado e contado; voltar do Android no meio não muda nada; depois da troca a senha antiga não abre e a nova abre (Anna continua sem sair sozinha); PIN novo persiste após recarregar. Testes do B2 e do B3-01/02 repetidos e passando
+- Nota: as senhas padrão continuam no código e no README (valem só no primeiro uso); o README agora orienta trocar logo no primeiro uso
 
 ### B3-02 · Criar, editar e excluir tarefas avulsas
 - Bloco: B3 · Área do responsável
