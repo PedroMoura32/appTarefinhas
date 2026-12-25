@@ -91,6 +91,29 @@
     return el('span', { class: cls, style: `--accent:${profile.color}`, 'aria-hidden': 'true' }, profile.avatar);
   }
 
+  /**
+   * B6-03: botão redondo de voltar com uma seta desenhada (SVG de traço arredondado,
+   * na cor do texto), no lugar do caractere "←", que ficava fino e torto em cada aparelho.
+   */
+  function backButton(onclick) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '28');
+    svg.setAttribute('height', '28');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', 'M19 12H5M11 5.5 4.5 12l6.5 6.5');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '2.8');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.append(path);
+    return el('button', { type: 'button', class: 'btn-icon btn-back', 'aria-label': 'Voltar', onclick }, svg);
+  }
+
   // ---------- Bloqueio automático (RNF03, RNF04) ----------
 
   function resetIdle() {
@@ -194,7 +217,7 @@
 
     fill(root,
       el('header', { class: 'topbar' },
-        el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: cancelUnlock }, '←')),
+        backButton(cancelUnlock)),
       el('div', { class: 'unlock-head' },
         avatar(u.target, 'unlock-avatar'),
         el('h1', {}, u.title),
@@ -605,7 +628,7 @@
     fill(root,
       el('header', { class: 'topbar' },
         el('div', { class: 'who' },
-          el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: closeProfileEditor }, '←'),
+          backButton(closeProfileEditor),
           el('h1', {}, 'Editar perfil'))),
 
       // Prévia de como o cartão aparece na tela inicial
@@ -701,7 +724,7 @@
 
     fill(document.getElementById('view-secret'),
       el('header', { class: 'topbar' },
-        el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: closeSecretEditor }, '←')),
+        backButton(closeSecretEditor)),
       el('div', { class: 'unlock-head' },
         avatar(profile, 'unlock-avatar'),
         el('h1', {}, titles[s.step]),
@@ -854,7 +877,7 @@
     fill(root,
       el('header', { class: 'topbar' },
         el('div', { class: 'who' },
-          el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: closeEditor }, '←'),
+          backButton(closeEditor),
           el('h1', {}, d.id ? 'Editar tarefa' : 'Nova tarefa'))),
 
       el('section', { class: 'card' },

@@ -38,16 +38,25 @@ Atualizado em: 25/12/2026
 - Pronto quando: o repositório `PedroMoura32/appTarefinhas` está com o Pages ativo, o app abre em HTTPS no Chrome do Android, instala com ícone na tela inicial e abre offline depois da primeira visita
 - Depende de: B2-02 (para as atualizações chegarem certinho ao app instalado)
 - Nota: 25/12/2026 — Pages ativado pelo Pedro; conferido pelo terminal que `https://pedromoura32.github.io/appTarefinhas/` responde, com `sw.js` na v5 e o manifest servido como `application/manifest+json`. Falta o Pedro instalar no Android e confirmar ícone e abertura sem internet
+- Nota: 25/12/2026 — Pedro confirmou no Android: instala com ícone na tela inicial e abre como app. Falta só conferir no aparelho a abertura sem internet (modo avião depois de já ter aberto uma vez); no teste automático (`tests/pwa.mjs`) ela funciona
+
+## Impedimento
+
+## Concluído
+
+### B6-03 · Seta de voltar mais bonita
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Média
+- Pronto quando: o botão redondo de voltar (senha, formulário de tarefa, troca de senha, edição de perfil) mostra uma seta bem desenhada e igual em todos os aparelhos, no lugar do caractere "←"
+- Nota: pedido do Pedro em 25/12/2026 depois do teste no celular ("a setinha está um pouco feia, não parece um emoji")
+- Nota: 25/12/2026 — novo `backButton()` em `js/app.js`: seta em SVG de traço arredondado, na cor do texto (`currentColor`), centralizada no botão redondo; descartado o emoji ⬅️ porque aparece como um quadrado azul que destoa do resto. Usado nas 4 telas com voltar. A regressão confere que o botão tem a seta desenhada, sem texto, e continua com o nome "Voltar" para leitores de tela. Service worker v10
 
 ### B1-03 · Teste manual da primeira versão
 - Bloco: B1 · Fundação
 - Prioridade: Alta
 - Pronto quando: o Pedro testou no computador (e se possível no celular) e os ajustes que surgirem viraram cartões ou foram corrigidos
 - Nota: senhas padrão: Anna 🐶🐱🐰, Laura 🦁🐸🐼, responsável `1234`
-
-## Impedimento
-
-## Concluído
+- Nota: 25/12/2026 — Pedro testou no Android: instalação com ícone, Isabela pedindo a senha da Laura ou do responsável, estrela e confete, botão voltar pedindo senha no perfil da Anna — tudo ok. Ajuste pedido virou o B6-03 (feito). Troca das senhas padrão ainda não conferida por ele (coberta pelos testes automáticos)
 
 ### B5-03 · Perfil próprio da filha de 3 anos
 - Bloco: B5 · Versão 2

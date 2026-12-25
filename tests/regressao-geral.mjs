@@ -15,6 +15,9 @@ await withBrowser(async (b) => {
 
   // Senha errada não entra e balança (RF02)
   await b.card('Anna');
+  // B6-03: botão de voltar com seta desenhada, sem o caractere "←"
+  assert.equal(await b.ev(`(() => { const x = document.querySelector('.view:not([hidden]) .btn-back');
+    return !!x && !!x.querySelector('svg') && x.textContent.trim() === '' && x.getAttribute('aria-label') === 'Voltar'; })()`), true);
   await b.figs(['🐵', '🐷', '🦊']);
   assert.equal(await b.view(), 'view-unlock');
   assert.ok(await b.ev(`!!document.querySelector('.view:not([hidden]) .slots.shake')`), 'balança no erro');

@@ -154,6 +154,15 @@ h1 {
   font-weight: 800;
 }
 
+.btn-back {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--ink);
+}
+
+.btn-back:active { transform: scale(0.94); }
+
 .btn-exit {
   display: flex;
   align-items: center;
