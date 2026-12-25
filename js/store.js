@@ -122,5 +122,40 @@ const Store = (() => {
     return state;
   }
 
-  return { load, save, ANIMALS };
+  // ---------- Edição dos perfis pela área parental (B3-04) ----------
+
+  const NAME_MAX = 20;
+  const AVATARS = [
+    '🌸', '⭐', '🦋', '🌈', '🐱', '🐶', '🦄', '🐰', '🐼', '🦊', '🐸', '🐢',
+    '🐬', '🦁', '🍓', '🌻', '🎀', '👑', '⚽', '🎨', '🚀', '🌙', '🍦', '🧁',
+  ];
+  // Tons claros: o avatar continua visível por cima de qualquer um deles.
+  const COLORS = [
+    '#ffb3c7', '#a9c1ff', '#b8e6c1', '#ffd59e', '#d9c2ff',
+    '#fff09e', '#9fe3e0', '#ffc2a8', '#c9d6e3', '#f5b5e8',
+  ];
+
+  /** Confere nome, avatar e cor de um perfil. Devolve a mensagem de erro, ou null. */
+  function validateProfile(state, profileId, draft) {
+    const name = (draft.name || '').trim();
+    if (!name) return 'Escreva o nome.';
+    if (name.length > NAME_MAX) return `O nome pode ter até ${NAME_MAX} letras.`;
+    const taken = state.profiles.some((p) => p.id !== profileId
+      && p.name.trim().toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'));
+    if (taken) return 'Já existe um perfil com esse nome.';
+    if (!draft.avatar) return 'Escolha um avatar.';
+    if (!/^#[0-9a-f]{6}$/i.test(draft.color || '')) return 'Escolha uma cor.';
+    return null;
+  }
+
+  /** Aplica um rascunho já validado ao perfil. */
+  function updateProfile(state, profileId, draft) {
+    const profile = state.profiles.find((p) => p.id === profileId);
+    profile.name = draft.name.trim();
+    profile.avatar = draft.avatar;
+    profile.color = draft.color;
+    return profile;
+  }
+
+  return { load, save, ANIMALS, NAME_MAX, AVATARS, COLORS, validateProfile, updateProfile };
 })();

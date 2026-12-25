@@ -540,6 +540,31 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   text-decoration: underline;
 }
 
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 8px;
+}
+
+.color-btn {
+  height: 52px;
+  background: var(--swatch);
+  border: 3px solid transparent;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgba(43, 33, 64, 0.08);
+}
+
+.color-btn.is-on { border-color: var(--ink); }
+
+.profile-preview {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 8px;
+  pointer-events: none;
+}
+
+.profile-preview .profile-card { width: min(60vw, 220px); }
+
 .date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .date-field { display: grid; gap: 4px; }
 

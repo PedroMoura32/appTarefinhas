@@ -24,16 +24,17 @@ Atualizado em: 25/12/2026
 
 ## Backlog
 
+### B6-02 · Tela inicial: "Responsável" vira "Área do Responsável"
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Média
+- Pronto quando: o botão discreto do responsável na tela inicial mostra "Área do Responsável" no lugar de "Responsável"
+- Nota: pedido do Pedro em 25/12/2026. Hoje o texto vem do nome do perfil (`name: 'Responsável'` em `defaultProfiles()`, `js/store.js`), que também aparece como título na tela do PIN; decidir na hora se troca só o rótulo da tela inicial ou o nome do perfil todo. Quem já tem dados salvos no aparelho precisa de uma migração simples (o padrão só vale no primeiro uso)
+
 ### B2-05 · Publicar no GitHub Pages e instalar no celular
 - Bloco: B2 · PWA no Android
 - Prioridade: Alta
 - Pronto quando: o repositório `PedroMoura32/appTarefinhas` está com o Pages ativo, o app abre em HTTPS no Chrome do Android, instala com ícone na tela inicial e abre offline depois da primeira visita
 - Depende de: B2-02 (para as atualizações chegarem certinho ao app instalado)
-
-### B3-04 · Editar nome, avatar e cor dos perfis
-- Bloco: B3 · Área do responsável
-- Prioridade: Baixa
-- Pronto quando: o responsável muda nome, avatar e cor de cada filha pela área parental, sem mexer no código
 
 ### B4-01 · Testes automatizados com Chrome headless
 - Bloco: B4 · Qualidade
@@ -73,6 +74,15 @@ Atualizado em: 25/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B3-04 · Editar nome, avatar e cor dos perfis
+- Bloco: B3 · Área do responsável
+- Prioridade: Baixa
+- Pronto quando: o responsável muda nome, avatar e cor de cada filha pela área parental, sem mexer no código
+- Nota: 25/12/2026 — o cartão "Abrir um perfil" virou "Perfis", com ✏️ (editar) e Abrir em cada filha; tela própria `view-profile` com prévia do cartão da tela inicial, nome (até 20 letras, sem repetir o de outro perfil, sem diferenciar maiúscula), avatar (grade de 24) e cor (10 tons claros). Regras em `Store.validateProfile/updateProfile` (`js/store.js`); nível, senha e cercadinho do perfil não mudam
+- Nota: testado no Chrome headless (tela de celular): nome vazio e nome repetido recusados; prévia acompanha nome, avatar e cor; voltar do Android descarta; tela inicial mostra nome, avatar e cor novos; a senha continua a mesma; a dica de saída da Anna usa o nome novo da Laura; persiste após recarregar. Regras também testadas por script em Node; testes anteriores repetidos e passando
+- Nota: o perfil do responsável não entra na edição (nome fixo "Responsável"); ver B6-02
+- Nota: o cartão "Em construção" da área parental saiu, já que o bloco B3 ficou completo
 
 ### B3-03 · Trocar senhas (bichinhos e PIN)
 - Bloco: B3 · Área do responsável

@@ -16,7 +16,7 @@
      e aumente VERSION.
    ============================================================ */
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE_PREFIX = 'tarefinhas-';
 const CACHE = CACHE_PREFIX + VERSION;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // não verifica de novo antes de 1 dia

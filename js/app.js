@@ -11,13 +11,13 @@
   const PIN_LEN = 4;
 
   let state = Store.load();
-  const session = { current: null, unlock: null, parentKid: null, draft: null, secretEdit: null };
+  const session = { current: null, unlock: null, parentKid: null, draft: null, secretEdit: null, profileDraft: null };
   let idleTimer = null;
   let lockoutTicker = null;
 
   // ---------- Infra ----------
 
-  const VIEWS = ['home', 'unlock', 'tasks', 'parent', 'editor', 'secret'];
+  const VIEWS = ['home', 'unlock', 'tasks', 'parent', 'editor', 'secret', 'profile'];
 
   function show(name) {
     const target = document.getElementById(`view-${name}`);
@@ -58,6 +58,7 @@
     parent: () => goHome(),
     editor: () => closeEditor(),
     secret: () => closeSecretEditor(),
+    profile: () => closeProfileEditor(),
   };
 
   window.addEventListener('popstate', () => {
@@ -112,6 +113,7 @@
     session.unlock = null;
     session.draft = null;
     session.secretEdit = null;
+    session.profileDraft = null;
     clearTimeout(idleTimer);
 
     const grid = document.getElementById('profile-grid');
@@ -467,12 +469,17 @@
         el('button', { type: 'button', class: 'btn-exit', onclick: goHome },
           el('span', { 'aria-hidden': 'true' }, '🚪'), 'Sair')),
 
-      el('section', { class: 'card' },
-        el('h2', {}, 'Abrir um perfil'),
-        kids.map((kid) => el('div', { class: 'row' },
+      el('section', { class: 'card', id: 'manage-profiles' },
+        el('h2', {}, 'Perfis'),
+        kids.map((kid) => el('div', { class: 'row compact', 'data-profile-id': kid.id },
           avatar(kid, 'mini-avatar'),
-          el('div', { class: 'row-main' }, kid.name),
-          el('button', { type: 'button', class: 'btn', onclick: () => openProfile(kid) }, 'Abrir')))),
+          el('div', { class: 'row-main row-title' }, kid.name),
+          el('div', { class: 'row-actions' },
+            el('button', {
+              type: 'button', class: 'btn btn-sq edit-profile', title: 'Editar perfil',
+              'aria-label': `Editar perfil de ${kid.name}`, onclick: () => openProfileEditor(kid),
+            }, '✏️'),
+            el('button', { type: 'button', class: 'btn open-profile', onclick: () => openProfile(kid) }, 'Abrir'))))),
 
       el('section', { class: 'card', id: 'manage-tasks' },
         el('div', { class: 'card-head' },
@@ -512,13 +519,90 @@
               ? el('div', { class: 'figures-inline' }, p.secret.value.join(' '))
               : el('div', { class: 'muted' }, '● ● ● ●')),
           el('button', { type: 'button', class: 'btn', onclick: () => openSecretEditor(p) }, 'Trocar')))),
-
-      el('section', { class: 'card soon' },
-        el('h2', {}, 'Em construção'),
-        el('p', { class: 'muted' }, 'Trocar nomes, cores e avatares.')),
     );
 
     show('parent');
+  }
+
+  // ---------- Editar nome, avatar e cor (B3-04) ----------
+
+  function openProfileEditor(profile) {
+    session.profileDraft = {
+      id: profile.id, name: profile.name, avatar: profile.avatar, color: profile.color,
+    };
+    renderProfileEditor();
+  }
+
+  function closeProfileEditor() {
+    session.profileDraft = null;
+    renderParent();
+  }
+
+  function renderProfileEditor() {
+    const d = session.profileDraft;
+    const root = document.getElementById('view-profile');
+    const update = (patch) => { Object.assign(d, patch); renderProfileEditor(); };
+    const avatars = Store.AVATARS.includes(d.avatar) ? Store.AVATARS : [d.avatar, ...Store.AVATARS];
+    const colors = Store.COLORS.includes(d.color) ? Store.COLORS : [d.color, ...Store.COLORS];
+    const previewName = el('span', { class: 'profile-name' }, d.name.trim() || ' ');
+
+    const field = (label, ...content) => el('div', { class: 'field' },
+      el('span', { class: 'field-label' }, label), ...content);
+
+    root.replaceChildren(
+      el('header', { class: 'topbar' },
+        el('div', { class: 'who' },
+          el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: closeProfileEditor }, '←'),
+          el('h1', {}, 'Editar perfil'))),
+
+      // Prévia de como o cartão aparece na tela inicial
+      el('div', { class: 'profile-preview', 'aria-hidden': 'true' },
+        el('div', { class: 'profile-card' },
+          avatar(d, 'profile-avatar'),
+          previewName)),
+
+      el('section', { class: 'card' },
+        field('Nome',
+          el('input', {
+            type: 'text', id: 'profile-name', class: 'input', maxlength: String(Store.NAME_MAX),
+            autocomplete: 'off', value: d.name,
+            oninput: (e) => { d.name = e.target.value; previewName.textContent = d.name.trim() || ' '; },
+          })),
+
+        field('Avatar',
+          el('div', { class: 'icon-grid' }, avatars.map((a) => el('button', {
+            type: 'button', class: `icon-btn${d.avatar === a ? ' is-on' : ''}`,
+            'aria-pressed': String(d.avatar === a), 'aria-label': `Avatar ${a}`,
+            onclick: () => update({ avatar: a }),
+          }, a)))),
+
+        field('Cor',
+          el('div', { class: 'color-grid' }, colors.map((c) => el('button', {
+            type: 'button', class: `color-btn${d.color === c ? ' is-on' : ''}`, style: `--swatch:${c}`,
+            'aria-pressed': String(d.color === c), 'aria-label': `Cor ${c}`, 'data-color': c,
+            onclick: () => update({ color: c }),
+          })))),
+
+        el('div', { class: 'form-actions' },
+          el('button', { type: 'button', class: 'btn', onclick: closeProfileEditor }, 'Cancelar'),
+          el('button', { type: 'button', class: 'btn primary', id: 'save-profile-btn', onclick: saveProfileDraft }, 'Salvar'))),
+    );
+
+    show('profile');
+  }
+
+  function saveProfileDraft() {
+    const d = session.profileDraft;
+    const error = Store.validateProfile(state, d.id, d);
+    if (error) {
+      toast(error);
+      return;
+    }
+    const profile = Store.updateProfile(state, d.id, d);
+    persist();
+    session.profileDraft = null;
+    toast(`Perfil de ${profile.name} salvo.`);
+    renderParent();
   }
 
   // ---------- Trocar senhas (B3-03) ----------
