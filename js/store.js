@@ -95,6 +95,29 @@ const Store = (() => {
     }
   }
 
+  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+  /**
+   * O dado salvo tem o formato que o app espera? Um JSON válido mas "torto"
+   * (ex.: sem a lista de perfis) passaria pelo JSON.parse e derrubaria o app
+   * na primeira tela — mesmo achado da auditoria do MouseGame (F2-42).
+   */
+  function isUsable(s) {
+    if (!isObject(s) || s.schema !== SCHEMA) return false;
+    if (!Array.isArray(s.profiles) || !isObject(s.completions) || !Array.isArray(s.tasks)) return false;
+    const profilesOk = s.profiles.every((p) => isObject(p)
+      && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.level === 'number'
+      && isObject(p.secret)
+      && ((p.secret.type === 'pin' && typeof p.secret.value === 'string')
+        || (p.secret.type === 'figures' && Array.isArray(p.secret.value))));
+    if (!profilesOk) return false;
+    if (!s.profiles.some((p) => p.role === 'parent') || !s.profiles.some((p) => p.role === 'child')) return false;
+    return s.tasks.every((t) => isObject(t) && typeof t.id === 'string'
+      && (t.type === 'fixed'
+        ? Array.isArray(t.days)
+        : t.type === 'once' && typeof t.start === 'string' && typeof t.end === 'string'));
+  }
+
   function load() {
     let raw = null;
     try {
@@ -106,10 +129,15 @@ const Store = (() => {
     if (raw) {
       try {
         const state = JSON.parse(raw);
-        if (state && state.schema === SCHEMA) {
-          state.security = state.security || { attempts: 0, lockoutUntil: 0 };
+        if (isUsable(state)) {
+          const sec = state.security;
+          state.security = {
+            attempts: isObject(sec) && Number.isFinite(sec.attempts) ? sec.attempts : 0,
+            lockoutUntil: isObject(sec) && Number.isFinite(sec.lockoutUntil) ? sec.lockoutUntil : 0,
+          };
           return prune(state);
         }
+        console.error('[Tarefinhas] Dados em formato inesperado; guardando cópia');
       } catch (err) {
         console.error('[Tarefinhas] Dados corrompidos; guardando cópia', err);
       }

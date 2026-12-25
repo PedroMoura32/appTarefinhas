@@ -30,23 +30,6 @@ Atualizado em: 25/12/2026
 - Pronto quando: o botão discreto do responsável na tela inicial mostra "Área do Responsável" no lugar de "Responsável"
 - Nota: pedido do Pedro em 25/12/2026. Hoje o texto vem do nome do perfil (`name: 'Responsável'` em `defaultProfiles()`, `js/store.js`), que também aparece como título na tela do PIN; decidir na hora se troca só o rótulo da tela inicial ou o nome do perfil todo. Quem já tem dados salvos no aparelho precisa de uma migração simples (o padrão só vale no primeiro uso)
 
-### B2-05 · Publicar no GitHub Pages e instalar no celular
-- Bloco: B2 · PWA no Android
-- Prioridade: Alta
-- Pronto quando: o repositório `PedroMoura32/appTarefinhas` está com o Pages ativo, o app abre em HTTPS no Chrome do Android, instala com ícone na tela inicial e abre offline depois da primeira visita
-- Depende de: B2-02 (para as atualizações chegarem certinho ao app instalado)
-
-### B4-01 · Testes automatizados com Chrome headless
-- Bloco: B4 · Qualidade
-- Prioridade: Média
-- Pronto quando: existe `tests/` com harness via CDP (sem Playwright/Puppeteer, como no MouseGame), `node tests/run-all.mjs` roda tudo e há um teste de regressão geral (entrar, marcar tarefa, recarregar e continuar marcada)
-
-### B4-02 · Testes das regras de acesso e bloqueio
-- Bloco: B4 · Qualidade
-- Prioridade: Média
-- Pronto quando: há testes para a hierarquia (senha da Anna não abre a Laura nem a área parental; a da Laura abre a Anna), o cercadinho (Anna não sai sozinha), a trava de 5 erros, o bloqueio por inatividade e o `localStorage` corrompido não travando o app (RNF01 a RNF04, RNF09)
-- Depende de: B4-01
-
 ### B5-01 · Recompensas visuais (estrelinhas, pontos, bônus)
 - Bloco: B5 · Versão 2
 - Prioridade: Baixa
@@ -65,6 +48,13 @@ Atualizado em: 25/12/2026
 
 ## Em andamento
 
+### B2-05 · Publicar no GitHub Pages e instalar no celular
+- Bloco: B2 · PWA no Android
+- Prioridade: Alta
+- Pronto quando: o repositório `PedroMoura32/appTarefinhas` está com o Pages ativo, o app abre em HTTPS no Chrome do Android, instala com ícone na tela inicial e abre offline depois da primeira visita
+- Depende de: B2-02 (para as atualizações chegarem certinho ao app instalado)
+- Nota: 25/12/2026 — Pages ativado pelo Pedro; conferido pelo terminal que `https://pedromoura32.github.io/appTarefinhas/` responde, com `sw.js` na v5 e o manifest servido como `application/manifest+json`. Falta o Pedro instalar no Android e confirmar ícone e abertura sem internet
+
 ### B1-03 · Teste manual da primeira versão
 - Bloco: B1 · Fundação
 - Prioridade: Alta
@@ -74,6 +64,26 @@ Atualizado em: 25/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B4-02 · Testes das regras de acesso e bloqueio
+- Bloco: B4 · Qualidade
+- Prioridade: Média
+- Pronto quando: há testes para a hierarquia (senha da Anna não abre a Laura nem a área parental; a da Laura abre a Anna), o cercadinho (Anna não sai sozinha), a trava de 5 erros, o bloqueio por inatividade e o `localStorage` corrompido não travando o app (RNF01 a RNF04, RNF09)
+- Depende de: B4-01
+- Nota: 25/12/2026 — parte já coberta pelo B4-01: cercadinho (`regressao-geral`, `pwa`), Laura abrindo a Anna e área parental só com PIN (`regressao-geral`), dados ilegíveis no Node (`regras`). Falta: senha da Anna tentando abrir a Laura e a área parental, trava de 5 erros (inclusive sobrevivendo a recarregar), bloqueio por 2 min de inatividade, app indo para segundo plano e `localStorage` corrompido no navegador
+- Nota: 25/12/2026 — `tests/acesso-bloqueio.mjs`: senha da Anna não abre a Laura; área parental não aceita bichinhos; senha da Laura abre a Anna direto da tela inicial; responsável também tira a Anna; trava de 5 erros (bichinhos e PIN travados, senha certa não entra, recarregar não solta, solta sozinha no fim do tempo); inatividade nas tarefas, na senha, na Anna, no formulário (rascunho não salvo) e toque reiniciando a contagem; app em segundo plano; dados corrompidos no navegador
+- Nota: para testar a inatividade sem esperar 2 min, o teste encurta o timer só dentro do Chrome de teste (`Page.addScriptToEvaluateOnNewDocument`), ligado por uma chave no localStorage apenas naquela parte; o app não ganhou nenhum gancho de teste
+- Nota: **achado e corrigido** — JSON válido mas com formato errado (ex.: com tarefas mas sem perfis, ou com a lista de perfis vazia) era aceito e deixava a tela inicial sem nenhum perfil, sem jeito de entrar. Agora `isUsable()` em `js/store.js` confere o formato; se não servir, guarda cópia e recomeça com o padrão. `security` torta é consertada sem descartar o resto. Confirmado rodando o teste com o `store.js` antigo (falha: 0 perfis) e com o novo (passa). Casos também cobertos em `regras.mjs`
+- Nota: service worker v6 (mudou `js/store.js`); `node tests/run-all.mjs` passa 6 de 6
+
+### B4-01 · Testes automatizados com Chrome headless
+- Bloco: B4 · Qualidade
+- Prioridade: Média
+- Pronto quando: existe `tests/` com harness via CDP (sem Playwright/Puppeteer, como no MouseGame), `node tests/run-all.mjs` roda tudo e há um teste de regressão geral (entrar, marcar tarefa, recarregar e continuar marcada)
+- Nota: 25/12/2026 — `tests/` com `lib/harness.mjs` (Chrome headless via CDP, adaptado do MouseGame, janela de celular e utilitários do app: `card`, `figs`, `digits`, `parentLogin`, `exit`, `back`...), `lib/server.mjs` (servidor local com modo sem internet, para o service worker), `lib/logic.mjs` (carrega as regras no Node) e `run-all.mjs`. Instruções em `tests/README.md`
+- Nota: 5 arquivos: `regressao-geral` (novo: entrar, marcar/desmarcar, recarregar e continuar marcado, cercadinho, Laura abrindo a Anna, listas isoladas, área parental só com PIN), `regras` (Node), `pwa`, `area-tarefas`, `area-senhas-perfis` — os testes que rodavam só na pasta temporária durante B2/B3 viraram estes. `node tests/run-all.mjs` passa 5 de 5 (~1 min)
+- Nota: conferido que os testes pegam erro de verdade — com o cercadinho da Anna quebrado de propósito, a regressão falhou; desfeito, voltou a passar
+- Nota: o teste do service worker lê `VERSION` e `PRECACHE` do próprio `sw.js`, então não precisa mudar a cada versão nova
 
 ### B3-04 · Editar nome, avatar e cor dos perfis
 - Bloco: B3 · Área do responsável

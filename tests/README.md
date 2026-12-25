@@ -1,0 +1,54 @@
+# Testes do Tarefinhas
+
+Testes de ponta a ponta rodando o app de verdade num Chrome headless (via CDP puro, sem instalar Playwright ou Puppeteer, só o Node 22+ e o Chrome que já está na máquina), mais um arquivo de regras que roda direto no Node. Mesmo modelo dos testes do MouseGame. Não fazem parte do site publicado; servem para rodar localmente antes de publicar uma mudança.
+
+## Como rodar
+
+```
+node tests/run-all.mjs             # todos, um de cada vez (~1 min)
+node tests/regressao-geral.mjs     # só um arquivo
+```
+
+Cada teste sobe seu próprio Chrome com perfil novo (localStorage limpo), numa janela de celular (390 x 844), e não mexe no seu navegador de verdade. Capturas de tela (`b.shot('nome')`) vão para `tests/.shots/`, que fica fora do Git.
+
+Se o Chrome não estiver no caminho padrão do Windows (`C:\Program Files\Google\Chrome\Application\chrome.exe`):
+
+```
+set CHROME_PATH=C:\caminho\do\chrome.exe
+node tests/run-all.mjs
+```
+
+## O que existe hoje
+
+| Arquivo | O que cobre |
+| --- | --- |
+| `regressao-geral.mjs` | Caminho principal: perfis, senha errada/certa, marcar e desmarcar, recarregar e continuar marcado, Anna presa no perfil, Laura abrindo a Anna, listas isoladas, área parental só com PIN. **Rode depois de qualquer mudança.** |
+| `regras.mjs` | Regras sem navegador (rápido): fixa/avulsa/atrasada, cadastro de tarefas, edição de perfis, persistência e dados corrompidos. |
+| `pwa.mjs` | Bloco B2: botão voltar do Android, service worker e offline (com servidor local), tela de erro amigável. |
+| `area-tarefas.mjs` | B3-01/B3-02/B6-01: criar, editar, excluir e concluir tarefas atrasadas; aviso da atrasada para a criança. |
+| `area-senhas-perfis.mjs` | B3-03/B3-04: trocar bichinhos e PIN; editar nome, avatar e cor. |
+| `acesso-bloqueio.mjs` | B4-02: hierarquia das chaves, trava de 5 erros (inclusive depois de recarregar), bloqueio por inatividade (com o tempo encurtado só no teste), app em segundo plano e dados corrompidos no navegador. |
+
+`lib/harness.mjs` sobe o Chrome e dá os utilitários (`goto`, `card`, `figs`, `digits`, `parentLogin`, `exit`, `back`, `view`, `h1`, `hint`, `toast`, `stored`, `setValue`, `shot`...). `lib/server.mjs` é um servidor local para o que precisa de `http://localhost`. `lib/logic.mjs` carrega as regras no Node.
+
+## Escrevendo um teste novo
+
+```js
+import assert from 'node:assert/strict';
+import { withBrowser, SENHAS } from './lib/harness.mjs';
+
+await withBrowser(async (b) => {
+  await b.goto();
+  await b.card('Anna');
+  await b.figs(SENHAS.anna);
+  assert.equal(await b.view(), 'view-tasks');
+});
+
+console.log('OK — nome-do-teste');
+```
+
+Dicas que evitam teste falso:
+
+- As telas que não estão à vista continuam no DOM (só ficam com `hidden`). Use os utilitários do harness, que já procuram só na tela visível, ou o seletor `.view:not([hidden])`.
+- A senha é conferida ~180 ms depois do último toque; `figs()` e `digits()` já esperam isso.
+- Compare objetos vindos de `lib/logic.mjs` com `eqJSON`, não com `deepStrictEqual` (eles vêm de outro "realm" do Node).

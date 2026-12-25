@@ -36,6 +36,7 @@ js/app.js             telas, senha, bloqueio por inatividade, botão voltar
 js/pwa.js             service worker e botão "Instalar app"
 sw.js                 cache offline + checagem diária de atualização
 manifest.webmanifest  instalação como app
+tests/                testes automatizados (ver tests/README.md)
 ```
 
 ## Comportamentos de segurança
@@ -46,5 +47,6 @@ manifest.webmanifest  instalação como app
 
 ## Publicar uma atualização
 
-1. Suba `VERSION` em `sw.js` (ex.: `v2` → `v3`). Se criou um arquivo novo, coloque-o também em `PRECACHE`.
-2. Faça o commit e o push. O app instalado pega a versão nova na próxima vez que for aberto (ou em até 1 dia, pela checagem automática).
+1. Rode `node tests/run-all.mjs` e confira que tudo passa.
+2. Suba `VERSION` em `sw.js` (ex.: `v2` → `v3`). Se criou um arquivo novo, coloque-o também em `PRECACHE`.
+3. Faça o commit e o push. O app instalado pega a versão nova na próxima vez que for aberto (ou em até 1 dia, pela checagem automática).
