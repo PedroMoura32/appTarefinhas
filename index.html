@@ -9,7 +9,58 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tarefinhas">
   <link rel="stylesheet" href="css/style.css">
+
+  <!-- B2-04: qualquer erro não previsto mostra um jeito gentil de recomeçar, em vez de
+       deixar a criança presa numa tela quebrada. Registrado antes de todo o resto e com
+       estilo inline, para funcionar mesmo se o CSS ou os outros scripts falharem.
+       Recomeçar recarrega o app, que sempre abre na tela inicial (pede senha de novo). -->
+  <script>
+    (function () {
+      var shown = false;
+      function showFallback() {
+        if (shown) return;
+        if (!document.body) {
+          document.addEventListener('DOMContentLoaded', showFallback);
+          return;
+        }
+        shown = true;
+        var overlay = document.createElement('div');
+        overlay.id = 'error-fallback';
+        overlay.setAttribute('role', 'alertdialog');
+        overlay.setAttribute('style',
+          'position:fixed;inset:0;z-index:99999;background:#fff7ec;color:#2b2140;' +
+          'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+          'gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px;');
+        var emoji = document.createElement('div');
+        emoji.textContent = '😅';
+        emoji.setAttribute('style', 'font-size:4rem;');
+        var msg = document.createElement('p');
+        msg.textContent = 'Ops! Algo deu errado.';
+        msg.setAttribute('style', 'font-size:1.6rem;font-weight:800;margin:0;');
+        var sub = document.createElement('p');
+        sub.textContent = 'Toque no botão para recomeçar.';
+        sub.setAttribute('style', 'font-size:1.1rem;margin:0;color:#7a6f86;');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Recomeçar 🔁';
+        btn.setAttribute('style',
+          'font:inherit;font-size:1.2rem;font-weight:700;padding:14px 28px;border-radius:16px;' +
+          'border:0;background:#ff7a59;color:#fff;cursor:pointer;margin-top:8px;');
+        btn.addEventListener('click', function () { location.reload(); });
+        overlay.appendChild(emoji);
+        overlay.appendChild(msg);
+        overlay.appendChild(sub);
+        overlay.appendChild(btn);
+        document.body.appendChild(overlay);
+      }
+      window.addEventListener('error', showFallback);
+      window.addEventListener('unhandledrejection', showFallback);
+    })();
+  </script>
 </head>
 <body>
   <main id="app">
@@ -20,6 +71,8 @@
         <h1>Quem vai fazer as tarefinhas?</h1>
       </header>
       <div id="profile-grid" class="profile-grid"></div>
+      <!-- B2-03: só aparece quando o Chrome permite instalar -->
+      <button type="button" id="install-btn" class="install-btn" hidden>📲 Instalar app</button>
     </section>
 
     <!-- Senha de figuras / PIN (RF02) -->
@@ -38,5 +91,6 @@
   <script src="js/store.js"></script>
   <script src="js/tasks.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
 </body>
 </html>

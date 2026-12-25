@@ -25,8 +25,48 @@
     VIEWS.forEach((v) => { document.getElementById(`view-${v}`).hidden = v !== name; });
     if (switching) window.scrollTo(0, 0);
     if (name !== 'unlock') stopLockoutTicker();
+    currentView = name;
+    syncHistory(name);
     resetIdle();
   }
+
+  // ---------- Botão voltar do Android (B2-01) ----------
+  // Fora da tela inicial existe sempre UMA entrada extra no histórico (a "guarda").
+  // O voltar consome essa entrada e dispara popstate, que repete a ação do botão
+  // visível da tela atual. Se o app volta à tela inicial por outro caminho (Sair,
+  // inatividade, app em segundo plano), a guarda é retirada com history.back(),
+  // para que o voltar na tela inicial feche o app normalmente, com um toque só.
+
+  let currentView = 'home';
+  let guarded = Boolean(history.state && history.state.tarefinhas); // recarregou com a guarda
+  let ignoreNextPop = false;
+
+  function syncHistory(name) {
+    if (name !== 'home' && !guarded) {
+      history.pushState({ tarefinhas: true }, '');
+      guarded = true;
+    } else if (name === 'home' && guarded) {
+      guarded = false;
+      ignoreNextPop = true;
+      history.back();
+    }
+  }
+
+  const BACK_ACTION = {
+    unlock: () => cancelUnlock(),
+    tasks: () => exitProfile(profileById(session.current)),
+    parent: () => goHome(),
+  };
+
+  window.addEventListener('popstate', () => {
+    guarded = false;
+    if (ignoreNextPop) {
+      ignoreNextPop = false;
+      return;
+    }
+    const action = BACK_ACTION[currentView];
+    if (action) action();
+  });
 
   function persist() {
     if (!Store.save(state)) toast('Não consegui salvar. Verifique o espaço do aparelho.');
@@ -145,9 +185,7 @@
 
     root.replaceChildren(
       el('header', { class: 'topbar' },
-        u.onCancel
-          ? el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: u.onCancel }, '←')
-          : el('span')),
+        el('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Voltar', onclick: cancelUnlock }, '←')),
       el('div', { class: 'unlock-head' },
         avatar(u.target, 'unlock-avatar'),
         el('h1', {}, u.title),
@@ -190,6 +228,14 @@
           onclick: isBack ? popInput : () => pushInput(k),
         }, k);
       })));
+  }
+
+  /** Desiste da senha. Zera o pedido antes, para uma conferência pendente não abrir nada. */
+  function cancelUnlock() {
+    const u = session.unlock;
+    session.unlock = null;
+    if (u && u.onCancel) u.onCancel();
+    else goHome();
   }
 
   function switchMode() {
@@ -454,15 +500,6 @@
 
   if (navigator.storage && navigator.storage.persist) {
     navigator.storage.persist().catch(() => {});
-  }
-
-  const canUseSW = 'serviceWorker' in navigator &&
-    (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname));
-  if (canUseSW) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch((err) =>
-        console.warn('[Tarefinhas] Service worker não registrado', err));
-    });
   }
 
   goHome();

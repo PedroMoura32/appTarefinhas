@@ -32,8 +32,9 @@ css/style.css         estilos, mobile first
 js/util.js            datas locais e helper de DOM
 js/store.js           estado, dados padrão e localStorage
 js/tasks.js           regras: fixa, avulsa e atrasada
-js/app.js             telas, senha, bloqueio por inatividade
-sw.js                 cache offline (suba o número de CACHE a cada versão)
+js/app.js             telas, senha, bloqueio por inatividade, botão voltar
+js/pwa.js             service worker e botão "Instalar app"
+sw.js                 cache offline + checagem diária de atualização
 manifest.webmanifest  instalação como app
 ```
 
@@ -42,3 +43,8 @@ manifest.webmanifest  instalação como app
 - Volta para a tela inicial após 2 minutos sem toque, ou quando o app sai da tela (trocou de app, bloqueou o celular).
 - O perfil da de 5 não sai sozinho: o "Sair" pede a senha da de 8 ou do responsável.
 - 5 erros seguidos de senha travam a digitação por 30 segundos.
+
+## Publicar uma atualização
+
+1. Suba `VERSION` em `sw.js` (ex.: `v2` → `v3`). Se criou um arquivo novo, coloque-o também em `PRECACHE`.
+2. Faça o commit e o push. O app instalado pega a versão nova na próxima vez que for aberto (ou em até 1 dia, pela checagem automática).

@@ -3,6 +3,7 @@
   "short_name": "Tarefinhas",
   "description": "Rotina de tarefinhas das filhas",
   "lang": "pt-BR",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

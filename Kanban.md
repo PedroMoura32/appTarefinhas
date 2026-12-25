@@ -23,29 +23,6 @@ Atualizado em: 24/12/2026
 
 ## Backlog
 
-### B2-01 · Botão voltar do Android navega dentro do app
-- Bloco: B2 · PWA no Android
-- Prioridade: Alta
-- Pronto quando: o voltar do Android repete a ação do botão visível de cada tela (na tarefa da Anna pede a senha da Laura ou o PIN; na senha volta para a tela anterior; na tela inicial não sai do app por engano)
-- Nota: mesmo esquema do F2-41 do MouseGame (`history.pushState` + `popstate` reaproveitando a ação de cada tela); hoje o voltar fecha o app, o que é seguro (reabre pedindo senha) mas estranho
-
-### B2-02 · Service worker com cache primeiro e checagem diária de atualização
-- Bloco: B2 · PWA no Android
-- Prioridade: Alta
-- Pronto quando: o app abre direto do cache sem buscar a rede, verifica atualização no máximo uma vez por dia em segundo plano, e o `sw.js` documenta quando subir `VERSION`
-- Nota: hoje o `sw.js` baixa todos os arquivos de novo a cada abertura; trazer a estratégia do F2-06 do MouseGame
-
-### B2-03 · Botão "Instalar app"
-- Bloco: B2 · PWA no Android
-- Prioridade: Média
-- Pronto quando: um botão discreto na tela inicial aparece só quando o Chrome permite instalar (`beforeinstallprompt`), abre o pedido de instalação e some depois de instalado
-
-### B2-04 · Tela amigável de erro com "Recomeçar"
-- Bloco: B2 · PWA no Android
-- Prioridade: Média
-- Pronto quando: qualquer erro de JS não previsto mostra uma tela "Ops! Algo deu errado" com botão de recomeçar, com estilo inline (funciona mesmo se o CSS falhar), e ela não aparece no uso normal
-- Nota: mesmo padrão do F2-43 do MouseGame
-
 ### B2-05 · Publicar no GitHub Pages e instalar no celular
 - Bloco: B2 · PWA no Android
 - Prioridade: Alta
@@ -112,6 +89,35 @@ Atualizado em: 24/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B2-04 · Tela amigável de erro com "Recomeçar"
+- Bloco: B2 · PWA no Android
+- Prioridade: Média
+- Pronto quando: qualquer erro de JS não previsto mostra uma tela "Ops! Algo deu errado" com botão de recomeçar, com estilo inline (funciona mesmo se o CSS falhar), e ela não aparece no uso normal
+- Nota: mesmo padrão do F2-43 do MouseGame
+- Nota: 24/12/2026 — script inline no `<head>` do `index.html` (escuta `error` e `unhandledrejection`); Recomeçar recarrega o app, que abre na tela inicial pedindo senha. Testado no Chrome headless: aparece com um erro forçado e não aparece no uso normal
+
+### B2-03 · Botão "Instalar app"
+- Bloco: B2 · PWA no Android
+- Prioridade: Média
+- Pronto quando: um botão discreto na tela inicial aparece só quando o Chrome permite instalar (`beforeinstallprompt`), abre o pedido de instalação e some depois de instalado
+- Nota: 24/12/2026 — `js/pwa.js` (registro do service worker + botão); no Chrome headless em localhost o botão já apareceu, sinal de que o manifest foi aceito como instalável
+
+### B2-02 · Service worker com cache primeiro e checagem diária de atualização
+- Bloco: B2 · PWA no Android
+- Prioridade: Alta
+- Pronto quando: o app abre direto do cache sem buscar a rede, verifica atualização no máximo uma vez por dia em segundo plano, e o `sw.js` documenta quando subir `VERSION`
+- Nota: hoje o `sw.js` baixa todos os arquivos de novo a cada abertura; trazer a estratégia do F2-06 do MouseGame
+- Nota: 24/12/2026 — `sw.js` reescrito com `VERSION` (v2), `PRECACHE` e checagem diária, no mesmo modelo do MouseGame; o cache novo é montado com `cache: no-store`. Testado no Chrome headless: cache `tarefinhas-v2` com todos os arquivos e o app abrindo com o servidor desligado
+
+### B2-01 · Botão voltar do Android navega dentro do app
+- Bloco: B2 · PWA no Android
+- Prioridade: Alta
+- Pronto quando: o voltar do Android repete a ação do botão visível de cada tela (na tarefa da Anna pede a senha da Laura ou o PIN; na senha volta para a tela anterior; na tela inicial fecha o app normalmente, com um toque)
+- Nota: mesmo esquema do F2-41 do MouseGame (`history.pushState` + `popstate` reaproveitando a ação de cada tela); hoje o voltar fecha o app, o que é seguro (reabre pedindo senha) mas estranho
+- Nota: 24/12/2026 — uma única entrada de "guarda" no histórico fora da tela inicial; o `popstate` repete a ação do botão visível (`BACK_ACTION` em `js/app.js`). Voltando ao início por outro caminho (Sair, inatividade, app em segundo plano), a guarda sai com `history.back()`, então o voltar na tela inicial fecha o app com um toque e o histórico não cresce
+- Nota: testado no Chrome headless: Laura volta para o início; Anna volta para "Hora de sair?" e a senha dela não a tira de lá (a da Laura tira); área parental volta para o início; 3 ciclos seguidos não acumulam histórico
+- Nota: aproveitado para corrigir um caso raro — desistir da senha durante os 180 ms de conferência podia abrir o perfil mesmo assim; agora `cancelUnlock()` zera o pedido antes
 
 ### B1-02 · Nomes das filhas nos perfis
 - Bloco: B1 · Fundação
