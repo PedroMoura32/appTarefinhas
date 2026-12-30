@@ -2,23 +2,37 @@
   "_como_editar": "Veja a seção 'Editar as tarefas' do README.md. Nunca mude o id de uma tarefa que já existe: é por ele que o app lembra o que foi marcado.",
   "tarefas": {
     "filhaAnna": [
-      { "id": "filhaAnna-dentes", "icone": "🪥", "titulo": "Escovar os dentes", "dias": "todos" },
+      { "id": "filhaAnna-dentes-acordar", "icone": "🪥", "titulo": "Escovar os dentes ao acordar", "dias": "todos" },
+      { "id": "filhaAnna-pijama-tirar", "icone": "👚", "titulo": "Ao acordar, retirar o pijama", "dias": "todos" },
       { "id": "filhaAnna-cama", "icone": "🛏️", "titulo": "Arrumar a cama", "dias": "todos" },
-      { "id": "filhaAnna-brinquedos", "icone": "🧸", "titulo": "Guardar os brinquedos", "dias": "todos" },
       { "id": "filhaAnna-roupa", "icone": "👕", "titulo": "Vestir a roupa sozinha", "dias": "todos" },
-      { "id": "filhaAnna-plantinha", "icone": "🌱", "titulo": "Regar a plantinha", "inicio": "2026-12-30", "fim": "2027-01-02" }
+      { "id": "filhaAnna-brinquedos", "icone": "🧸", "titulo": "Guardar os brinquedos", "dias": "todos" },
+      { "id": "filhaAnna-plantinha", "icone": "🌱", "titulo": "Regar a plantinha", "inicio": "2026-12-30", "fim": "2027-01-02" },
+      { "id": "filhaAnna-dentes-almoco", "icone": "🪥", "titulo": "Escovar os dentes após o almoço", "dias": "todos" },
+      { "id": "filhaAnna-dentes-dormir", "icone": "🪥", "titulo": "Escovar os dentes antes de dormir", "dias": "todos" },
+      { "id": "filhaAnna-pijama-lavar", "icone": "🧺", "titulo": "Colocar o pijama para lavar", "dias": ["sex"] }
     ],
     "filhaLaura": [
-      { "id": "filhaLaura-dentes", "icone": "🪥", "titulo": "Escovar os dentes", "dias": "todos" },
+      { "id": "filhaLaura-dentes-acordar", "icone": "🪥", "titulo": "Escovar os dentes ao acordar", "dias": "todos" },
+      { "id": "filhaLaura-pijama-tirar", "icone": "👚", "titulo": "Ao acordar, retirar o pijama", "dias": "todos" },
+      { "id": "filhaLaura-cama", "icone": "🛏️", "titulo": "Arrumar a cama", "dias": "todos" },
       { "id": "filhaLaura-licao", "icone": "📚", "titulo": "Fazer a lição de casa", "dias": "seg-sex" },
       { "id": "filhaLaura-leitura", "icone": "📖", "titulo": "Ler 15 minutos", "dias": "todos" },
       { "id": "filhaLaura-mochila", "icone": "🎒", "titulo": "Arrumar a mochila", "dias": ["dom", "seg", "ter", "qua", "qui"] },
       { "id": "filhaLaura-ajudar-irma", "icone": "🧸", "titulo": "Ajudar a irmãzinha a guardar os brinquedos", "dias": "todos" },
-      { "id": "filhaLaura-livro-biblioteca", "icone": "📕", "titulo": "Devolver o livro da biblioteca", "inicio": "2026-12-25", "fim": "2026-12-29" }
+      { "id": "filhaLaura-livro-biblioteca", "icone": "📕", "titulo": "Devolver o livro da biblioteca", "inicio": "2026-12-25", "fim": "2026-12-29" },
+      { "id": "filhaLaura-dentes-almoco", "icone": "🪥", "titulo": "Escovar os dentes após o almoço", "dias": "todos" },
+      { "id": "filhaLaura-dentes-dormir", "icone": "🪥", "titulo": "Escovar os dentes antes de dormir", "dias": "todos" },
+      { "id": "filhaLaura-pijama-lavar", "icone": "🧺", "titulo": "Colocar o pijama para lavar", "dias": ["sex"] }
     ],
     "filhaIsabela": [
-      { "id": "filhaIsabela-dentes", "icone": "🪥", "titulo": "Escovar os dentes", "dias": "todos" },
-      { "id": "filhaIsabela-brinquedos", "icone": "🧸", "titulo": "Guardar os brinquedos", "dias": "todos" }
+      { "id": "filhaIsabela-dentes-acordar", "icone": "🪥", "titulo": "Escovar os dentes ao acordar", "dias": "todos" },
+      { "id": "filhaIsabela-pijama-tirar", "icone": "👚", "titulo": "Ao acordar, retirar o pijama", "dias": "todos" },
+      { "id": "filhaIsabela-cama", "icone": "🛏️", "titulo": "Arrumar a cama", "dias": "todos" },
+      { "id": "filhaIsabela-brinquedos", "icone": "🧸", "titulo": "Guardar os brinquedos", "dias": "todos" },
+      { "id": "filhaIsabela-dentes-almoco", "icone": "🪥", "titulo": "Escovar os dentes após o almoço", "dias": "todos" },
+      { "id": "filhaIsabela-dentes-dormir", "icone": "🪥", "titulo": "Escovar os dentes antes de dormir", "dias": "todos" },
+      { "id": "filhaIsabela-pijama-lavar", "icone": "🧺", "titulo": "Colocar o pijama para lavar", "dias": ["sex"] }
     ]
   }
 }
