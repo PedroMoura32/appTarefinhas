@@ -24,11 +24,11 @@ await withBrowser(async (b) => {
 
   // Área do responsável: lista do catálogo, sem botões de criar/editar/excluir
   await b.parentLogin();
-  assert.equal(await rowCount(b), catalogoTeste().tarefas.filha5.length, 'lista as tarefas da Anna do arquivo');
+  assert.equal(await rowCount(b), catalogoTeste().tarefas.filhaAnna.length, 'lista as tarefas da Anna do arquivo');
   assert.match(await b.ev(`document.querySelector('#manage-tasks').textContent`), /data\/tarefas\.json/, 'explica onde editar');
   assert.ok(await b.ev(`!!document.querySelector('#catalog-when')`), 'mostra quando a lista foi atualizada');
   assert.equal(await b.ev(`!!document.querySelector('#new-task-btn, #manage-tasks .btn-sq, #catalog-problems, #catalog-error')`), false);
-  assert.ok(await b.ev(`[...document.querySelectorAll('#manage-tasks .task-id')].some(e => e.textContent === 'filha5-dentes')`), 'mostra o id');
+  assert.ok(await b.ev(`[...document.querySelectorAll('#manage-tasks .task-id')].some(e => e.textContent === 'filhaAnna-dentes')`), 'mostra o id');
   assert.ok(await b.cleanText(), 'sem "null" na área do responsável');
 
   // Concluir à força a atrasada (RF10); não existe mais "Remover" (sai pelo arquivo)
@@ -50,9 +50,9 @@ await withBrowser(async (b) => {
 
   // O arquivo muda no GitHub: título editado, "cama" sai, tarefa nova entra
   const novo = catalogoTeste();
-  novo.tarefas.filha5 = novo.tarefas.filha5.filter((t) => t.id !== 'filha5-cama');
-  novo.tarefas.filha5[0].titulo = 'Escovar os dentinhos';
-  novo.tarefas.filha5.push({ id: 'filha5-fruta', icone: '🍎', titulo: 'Comer uma fruta' });
+  novo.tarefas.filhaAnna = novo.tarefas.filhaAnna.filter((t) => t.id !== 'filhaAnna-cama');
+  novo.tarefas.filhaAnna[0].titulo = 'Escovar os dentinhos';
+  novo.tarefas.filhaAnna.push({ id: 'filhaAnna-fruta', icone: '🍎', titulo: 'Comer uma fruta' });
   b.setCatalog(novo);
   await b.reload();
   await b.card('Anna'); await b.figs(SENHAS.anna);
@@ -61,11 +61,11 @@ await withBrowser(async (b) => {
   assert.equal(t1.includes('Arrumar a cama'), false, 'tarefa tirada do arquivo some');
   assert.equal(await b.ev(`[...document.querySelectorAll('#view-tasks .task.done')].map(e=>e.textContent).join()`).then((s) => s.includes('dentinhos')), true,
     'marcação continua (mesmo id)');
-  assert.equal(Object.keys((await b.stored()).completions).some((k) => k.startsWith('filha5-cama')), false, 'marcação órfã limpa');
+  assert.equal(Object.keys((await b.stored()).completions).some((k) => k.startsWith('filhaAnna-cama')), false, 'marcação órfã limpa');
   await b.exit(); await b.figs(SENHAS.laura);
 
   // Voltar para o app (sem recarregar) também busca o arquivo de novo
-  novo.tarefas.filha5.push({ id: 'filha5-agua', icone: '💧', titulo: 'Beber água' });
+  novo.tarefas.filhaAnna.push({ id: 'filhaAnna-agua', icone: '💧', titulo: 'Beber água' });
   b.setCatalog(novo);
   await b.ev(`document.dispatchEvent(new Event('visibilitychange'))`); await b.sleep(500);
   await b.card('Anna'); await b.figs(SENHAS.anna);
@@ -73,19 +73,19 @@ await withBrowser(async (b) => {
   await b.exit(); await b.figs(SENHAS.laura);
 
   // Itens com erro no arquivo: os outros continuam e o responsável vê o aviso
-  novo.tarefas.filha5.push({ id: 'filha5-ruim', titulo: 'Dia errado', dias: ['segunda'] });
-  novo.tarefas.filha8.push({ id: 'filha5-dentes', titulo: 'ID repetido' });
+  novo.tarefas.filhaAnna.push({ id: 'filhaAnna-ruim', titulo: 'Dia errado', dias: ['segunda'] });
+  novo.tarefas.filhaLaura.push({ id: 'filhaAnna-dentes', titulo: 'ID repetido' });
   b.setCatalog(novo);
   await b.reload();
   await b.parentLogin();
   const problems = await b.ev(`document.querySelector('#catalog-problems')?.textContent || ''`);
   assert.match(problems, /2 itens do arquivo foram ignorados/);
-  assert.match(problems, /filha5-ruim/);
+  assert.match(problems, /filhaAnna-ruim/);
   assert.match(problems, /repetido/);
   await b.exit();
 
   // Arquivo quebrado: continua com a última versão boa e avisa
-  b.setCatalog('{ "tarefas": { "filha5": [ ');
+  b.setCatalog('{ "tarefas": { "filhaAnna": [ ');
   await b.reload();
   await b.card('Anna'); await b.figs(SENHAS.anna);
   assert.ok((await titles(b)).includes('Beber água'), 'arquivo quebrado não apaga a lista');

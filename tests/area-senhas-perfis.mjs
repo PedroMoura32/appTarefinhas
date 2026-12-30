@@ -13,7 +13,7 @@ await withBrowser(async (b) => {
   assert.equal(await b.view(), 'view-parent');
 
   // ---------- B3-03: bichinhos da Anna ----------
-  await trocar(b, 'filha5'); await b.sleep(200);
+  await trocar(b, 'filhaAnna'); await b.sleep(200);
   assert.equal(await b.h1(), 'Nova senha de Anna');
   assert.ok(await b.cleanText(), 'sem "null" na troca de senha');
   await b.figs(SENHAS.laura);
@@ -48,7 +48,7 @@ await withBrowser(async (b) => {
   assert.equal(await b.toast(), 'PIN trocado.');
 
   // ---------- B3-04: perfis ----------
-  await editar(b, 'filha5'); await b.sleep(200);
+  await editar(b, 'filhaAnna'); await b.sleep(200);
   assert.equal(await b.view(), 'view-profile');
   assert.ok(await b.cleanText(), 'sem "null" na edição de perfil');
   await b.setValue('#profile-name', '  '); await salvarPerfil(b);
@@ -65,13 +65,13 @@ await withBrowser(async (b) => {
   await salvarPerfil(b);
   assert.equal(await b.toast(), 'Perfil de Aninha salvo.');
 
-  await editar(b, 'filha8'); await b.sleep(200);
+  await editar(b, 'filhaLaura'); await b.sleep(200);
   await b.setValue('#profile-name', 'Nao salvar');
   await b.back();
   assert.equal(await b.view(), 'view-parent');
   assert.equal((await b.stored()).profiles.some((p) => p.name === 'Nao salvar'), false, 'voltar descarta');
 
-  await editar(b, 'filha8'); await b.sleep(200);
+  await editar(b, 'filhaLaura'); await b.sleep(200);
   await b.setValue('#profile-name', 'Lau'); await salvarPerfil(b);
   await b.exit();
 

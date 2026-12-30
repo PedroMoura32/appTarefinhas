@@ -10,7 +10,7 @@ import { loadLogic, loadWithCatalog, eqJSON } from './lib/logic.mjs';
   const { Util, Store, Tasks } = loadLogic();
   const s = loadWithCatalog(Store);
   const t = Util.todayISO();
-  const laura = Tasks.forProfile(s, 'filha8', t);
+  const laura = Tasks.forProfile(s, 'filhaLaura', t);
 
   assert.equal(laura[0].status, 'overdue', 'atrasada aparece primeiro');
   assert.equal(Tasks.toggle(s, laura[0].task, t), false, 'criança não marca atrasada');
@@ -22,14 +22,14 @@ import { loadLogic, loadWithCatalog, eqJSON } from './lib/logic.mjs';
   Tasks.toggle(s, ler, t);
   assert.equal(Tasks.statusFor(s, ler, t), 'pending', 'desmarcar se errou');
 
-  const regar = Tasks.forProfile(s, 'filha5', t).find((i) => i.task.type === 'once').task;
+  const regar = Tasks.forProfile(s, 'filhaAnna', t).find((i) => i.task.type === 'once').task;
   assert.equal(Tasks.statusFor(s, regar, Util.addDays(t, -1)), null, 'avulsa não aparece antes do início');
   assert.equal(Tasks.statusFor(s, regar, Util.addDays(t, 4)), 'overdue', 'avulsa não feita vira atrasada');
   Tasks.toggle(s, regar, t);
   assert.equal(Tasks.statusFor(s, regar, Util.addDays(t, 4)), null, 'avulsa feita some depois do fim');
 
   Tasks.forceComplete(s, laura[0].task);
-  assert.ok(!Tasks.forProfile(s, 'filha8', t).some((i) => i.status === 'overdue'), 'responsável conclui atrasada');
+  assert.ok(!Tasks.forProfile(s, 'filhaLaura', t).some((i) => i.status === 'overdue'), 'responsável conclui atrasada');
 }
 
 // ---------- Resumo dos dias na área do responsável ----------
@@ -46,15 +46,15 @@ import { loadLogic, loadWithCatalog, eqJSON } from './lib/logic.mjs';
   const { Store } = loadLogic();
   const s = Store.load();
   const ok = { name: 'Aninha', avatar: '🦋', color: '#b8e6c1' };
-  assert.equal(Store.validateProfile(s, 'filha5', ok), null);
-  assert.equal(Store.validateProfile(s, 'filha5', { ...ok, name: '   ' }), 'Escreva o nome.');
-  assert.equal(Store.validateProfile(s, 'filha5', { ...ok, name: 'x'.repeat(21) }), 'O nome pode ter até 20 letras.');
-  assert.equal(Store.validateProfile(s, 'filha5', { ...ok, name: ' laura ' }), 'Já existe um perfil com esse nome.');
-  assert.equal(Store.validateProfile(s, 'filha5', { ...ok, name: 'Anna' }), null, 'pode manter o próprio nome');
-  assert.equal(Store.validateProfile(s, 'filha5', { ...ok, color: 'red' }), 'Escolha uma cor.');
-  assert.equal(Store.validateProfile(s, 'filha5', { ...ok, avatar: '' }), 'Escolha um avatar.');
+  assert.equal(Store.validateProfile(s, 'filhaAnna', ok), null);
+  assert.equal(Store.validateProfile(s, 'filhaAnna', { ...ok, name: '   ' }), 'Escreva o nome.');
+  assert.equal(Store.validateProfile(s, 'filhaAnna', { ...ok, name: 'x'.repeat(21) }), 'O nome pode ter até 20 letras.');
+  assert.equal(Store.validateProfile(s, 'filhaAnna', { ...ok, name: ' laura ' }), 'Já existe um perfil com esse nome.');
+  assert.equal(Store.validateProfile(s, 'filhaAnna', { ...ok, name: 'Anna' }), null, 'pode manter o próprio nome');
+  assert.equal(Store.validateProfile(s, 'filhaAnna', { ...ok, color: 'red' }), 'Escolha uma cor.');
+  assert.equal(Store.validateProfile(s, 'filhaAnna', { ...ok, avatar: '' }), 'Escolha um avatar.');
 
-  const p = Store.updateProfile(s, 'filha5', { ...ok, name: '  Aninha  ' });
+  const p = Store.updateProfile(s, 'filhaAnna', { ...ok, name: '  Aninha  ' });
   assert.equal(p.name, 'Aninha');
   assert.equal(p.level, 1, 'nível não muda');
   assert.equal(p.lockedIn, true, 'cercadinho não muda');
@@ -65,7 +65,7 @@ import { loadLogic, loadWithCatalog, eqJSON } from './lib/logic.mjs';
 {
   const { Util, Store, Tasks, storage, logged } = loadLogic();
   const s = loadWithCatalog(Store);
-  const task = s.tasks.find((t) => t.profileId === 'filha5');
+  const task = s.tasks.find((t) => t.profileId === 'filhaAnna');
   Tasks.toggle(s, task, Util.todayISO());
   Store.save(s);
   assert.equal('tasks' in JSON.parse(storage['tarefinhas:v1']), false, 'tarefas não vão para o blob do localStorage');
@@ -115,19 +115,19 @@ import { loadLogic, loadWithCatalog, eqJSON } from './lib/logic.mjs';
   const { Util, Store, Tasks } = loadLogic();
   const s = loadWithCatalog(Store);
   const t = Util.todayISO();
-  const anna = () => Tasks.forProfile(s, 'filha5', t).filter((i) => i.status !== 'overdue');
+  const anna = () => Tasks.forProfile(s, 'filhaAnna', t).filter((i) => i.status !== 'overdue');
 
-  assert.equal(Tasks.updateStar(s, 'filha5', t), false, 'sem nada feito, sem estrela');
+  assert.equal(Tasks.updateStar(s, 'filhaAnna', t), false, 'sem nada feito, sem estrela');
   for (const { task } of anna()) Tasks.toggle(s, task, t);
-  assert.equal(Tasks.updateStar(s, 'filha5', t), true, 'tudo feito ganha a estrela');
+  assert.equal(Tasks.updateStar(s, 'filhaAnna', t), true, 'tudo feito ganha a estrela');
   Tasks.toggle(s, anna()[0].task, t);
-  assert.equal(Tasks.updateStar(s, 'filha5', t), false, 'desmarcar tira a estrela de hoje');
+  assert.equal(Tasks.updateStar(s, 'filhaAnna', t), false, 'desmarcar tira a estrela de hoje');
 
   const vazio = { ...s, tasks: [] };
-  assert.equal(Tasks.isDayComplete(vazio, 'filha5', t), false, 'dia sem tarefas não vale estrela');
+  assert.equal(Tasks.isDayComplete(vazio, 'filhaAnna', t), false, 'dia sem tarefas não vale estrela');
 
   // Semana de segunda a domingo, com a de hoje marcada
-  const week = Tasks.weekStars(s, 'filha5', t);
+  const week = Tasks.weekStars(s, 'filhaAnna', t);
   assert.equal(week.length, 7);
   assert.equal(week[0].weekday, 1, 'começa na segunda');
   assert.equal(week[6].weekday, 0, 'termina no domingo');
@@ -135,37 +135,37 @@ import { loadLogic, loadWithCatalog, eqJSON } from './lib/logic.mjs';
   assert.ok(week.every((d) => (d.iso > t) === d.future));
 
   // Dias passados ficam como estavam, mesmo que as tarefas mudem depois
-  s.stars.filha5[week[0].iso] = true;
-  Tasks.updateStar(s, 'filha5', t);
-  assert.equal(Tasks.weekStars(s, 'filha5', t)[0].earned, true, 'estrela passada não some');
+  s.stars.filhaAnna[week[0].iso] = true;
+  Tasks.updateStar(s, 'filhaAnna', t);
+  assert.equal(Tasks.weekStars(s, 'filhaAnna', t)[0].earned, true, 'estrela passada não some');
 }
 
 // ---------- Isabela e migração (B5-03) ----------
 {
   const { Store } = loadLogic();
   const s = Store.load();
-  const isa = s.profiles.find((p) => p.id === 'filha3');
+  const isa = s.profiles.find((p) => p.id === 'filhaIsabela');
   assert.equal(isa.name, 'Isabela');
   assert.equal(isa.secret.type, 'none', 'sem senha própria');
   assert.equal(isa.lockedIn, true, 'não sai sozinha');
   assert.equal(isa.level, 2, 'nível da Laura: Anna não abre');
-  eqJSON(s.profiles.map((p) => p.id), ['filha5', 'filha8', 'filha3', 'pais']);
+  eqJSON(s.profiles.map((p) => p.id), ['filhaAnna', 'filhaLaura', 'filhaIsabela', 'pais']);
 }
 {
   // Dados salvos por uma versão anterior (sem Isabela e sem estrelas)
   const { Store, storage } = loadLogic();
   const old = JSON.parse(JSON.stringify(Store.load()));
   delete old.catalog;
-  old.profiles = old.profiles.filter((p) => p.id !== 'filha3');
+  old.profiles = old.profiles.filter((p) => p.id !== 'filhaIsabela');
   delete old.stars;
   old.profiles[0].name = 'Aninha';
   storage['tarefinhas:v1'] = JSON.stringify(old);
 
   const migrated = Store.load();
-  eqJSON(migrated.profiles.map((p) => p.id), ['filha5', 'filha8', 'filha3', 'pais'], 'Isabela entra antes do responsável');
+  eqJSON(migrated.profiles.map((p) => p.id), ['filhaAnna', 'filhaLaura', 'filhaIsabela', 'pais'], 'Isabela entra antes do responsável');
   assert.equal(migrated.profiles[0].name, 'Aninha', 'migração não mexe no que já existia');
   eqJSON(migrated.stars, {}, 'estrelas passam a existir');
-  assert.ok(JSON.parse(storage['tarefinhas:v1']).profiles.some((p) => p.id === 'filha3'), 'migração foi salva');
+  assert.ok(JSON.parse(storage['tarefinhas:v1']).profiles.some((p) => p.id === 'filhaIsabela'), 'migração foi salva');
 }
 
 console.log('OK — regras');

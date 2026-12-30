@@ -12,24 +12,24 @@ export function isoOffset(n) {
 export function catalogoTeste() {
   return {
     tarefas: {
-      filha5: [
-        { id: 'filha5-dentes', icone: '🪥', titulo: 'Escovar os dentes', dias: 'todos' },
-        { id: 'filha5-cama', icone: '🛏️', titulo: 'Arrumar a cama', dias: 'todos' },
-        { id: 'filha5-brinquedos', icone: '🧸', titulo: 'Guardar os brinquedos', dias: 'todos' },
-        { id: 'filha5-roupa', icone: '👕', titulo: 'Vestir a roupa sozinha', dias: 'todos' },
-        { id: 'filha5-plantinha', icone: '🌱', titulo: 'Regar a plantinha', inicio: isoOffset(0), fim: isoOffset(3) },
+      filhaAnna: [
+        { id: 'filhaAnna-dentes', icone: '🪥', titulo: 'Escovar os dentes', dias: 'todos' },
+        { id: 'filhaAnna-cama', icone: '🛏️', titulo: 'Arrumar a cama', dias: 'todos' },
+        { id: 'filhaAnna-brinquedos', icone: '🧸', titulo: 'Guardar os brinquedos', dias: 'todos' },
+        { id: 'filhaAnna-roupa', icone: '👕', titulo: 'Vestir a roupa sozinha', dias: 'todos' },
+        { id: 'filhaAnna-plantinha', icone: '🌱', titulo: 'Regar a plantinha', inicio: isoOffset(0), fim: isoOffset(3) },
       ],
-      filha8: [
-        { id: 'filha8-dentes', icone: '🪥', titulo: 'Escovar os dentes', dias: 'todos' },
-        { id: 'filha8-licao', icone: '📚', titulo: 'Fazer a lição de casa', dias: 'seg-sex' },
-        { id: 'filha8-leitura', icone: '📖', titulo: 'Ler 15 minutos', dias: 'todos' },
-        { id: 'filha8-mochila', icone: '🎒', titulo: 'Arrumar a mochila', dias: ['dom', 'seg', 'ter', 'qua', 'qui'] },
-        { id: 'filha8-ajudar-irma', icone: '🧸', titulo: 'Ajudar a irmãzinha a guardar os brinquedos', dias: 'todos' },
-        { id: 'filha8-livro-biblioteca', icone: '📕', titulo: 'Devolver o livro da biblioteca', inicio: isoOffset(-5), fim: isoOffset(-1) },
+      filhaLaura: [
+        { id: 'filhaLaura-dentes', icone: '🪥', titulo: 'Escovar os dentes', dias: 'todos' },
+        { id: 'filhaLaura-licao', icone: '📚', titulo: 'Fazer a lição de casa', dias: 'seg-sex' },
+        { id: 'filhaLaura-leitura', icone: '📖', titulo: 'Ler 15 minutos', dias: 'todos' },
+        { id: 'filhaLaura-mochila', icone: '🎒', titulo: 'Arrumar a mochila', dias: ['dom', 'seg', 'ter', 'qua', 'qui'] },
+        { id: 'filhaLaura-ajudar-irma', icone: '🧸', titulo: 'Ajudar a irmãzinha a guardar os brinquedos', dias: 'todos' },
+        { id: 'filhaLaura-livro-biblioteca', icone: '📕', titulo: 'Devolver o livro da biblioteca', inicio: isoOffset(-5), fim: isoOffset(-1) },
       ],
-      filha3: [
-        { id: 'filha3-dentes', icone: '🪥', titulo: 'Escovar os dentes', dias: 'todos' },
-        { id: 'filha3-brinquedos', icone: '🧸', titulo: 'Guardar os brinquedos', dias: 'todos' },
+      filhaIsabela: [
+        { id: 'filhaIsabela-dentes', icone: '🪥', titulo: 'Escovar os dentes', dias: 'todos' },
+        { id: 'filhaIsabela-brinquedos', icone: '🧸', titulo: 'Guardar os brinquedos', dias: 'todos' },
       ],
     },
   };

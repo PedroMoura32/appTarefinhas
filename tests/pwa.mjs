@@ -91,7 +91,7 @@ const atRoot = (b) => b.ev(`!(history.state && history.state.tarefinhas)`);
 
     // Tarefas são "rede primeiro": mudança no arquivo aparece sem subir VERSION
     const novo = JSON.parse(await (await fetch(server.url + 'data/tarefas.json')).text());
-    novo.tarefas.filha8.push({ id: 'filha8-novidade', icone: '🎉', titulo: 'Tarefa nova sem VERSION' });
+    novo.tarefas.filhaLaura.push({ id: 'filhaLaura-novidade', icone: '🎉', titulo: 'Tarefa nova sem VERSION' });
     b.setCatalog(novo);
     await b.send('Page.reload', {}); await b.sleep(1500);
     await b.card('Laura'); await b.figs(SENHAS.laura);

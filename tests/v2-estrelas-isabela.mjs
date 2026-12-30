@@ -70,7 +70,7 @@ await withBrowser(async (b) => {
   if (monday !== today) {
     await b.exit();
     await b.ev(`(() => { const s = JSON.parse(localStorage.getItem('tarefinhas:v1'));
-      s.stars.filha8[${JSON.stringify(monday)}] = true; localStorage.setItem('tarefinhas:v1', JSON.stringify(s)); })()`);
+      s.stars.filhaLaura[${JSON.stringify(monday)}] = true; localStorage.setItem('tarefinhas:v1', JSON.stringify(s)); })()`);
     await b.reload();
     await b.card('Laura'); await b.figs(SENHAS.laura);
     assert.equal(await starLabel(b), '2 estrelas nesta semana');
@@ -80,17 +80,17 @@ await withBrowser(async (b) => {
 
   // ---------- Área do responsável ----------
   await b.parentLogin();
-  const laura = await b.ev(`document.querySelector('#manage-profiles [data-profile-id="filha8"] .week-count').textContent`);
+  const laura = await b.ev(`document.querySelector('#manage-profiles [data-profile-id="filhaLaura"] .week-count').textContent`);
   assert.match(laura, /^⭐ [12] nesta semana$/, 'responsável vê as estrelas da semana');
-  const isaSecret = await b.ev(`document.querySelector('#manage-secrets [data-profile-id="filha3"]').textContent`);
+  const isaSecret = await b.ev(`document.querySelector('#manage-secrets [data-profile-id="filhaIsabela"]').textContent`);
   assert.match(isaSecret, /Sem senha própria: abre com a senha de Laura ou do responsável/);
-  assert.equal(await b.ev(`!!document.querySelector('#manage-secrets [data-profile-id="filha3"] .btn')`), false, 'sem botão Trocar');
+  assert.equal(await b.ev(`!!document.querySelector('#manage-secrets [data-profile-id="filhaIsabela"] .btn')`), false, 'sem botão Trocar');
   assert.ok(await b.ev(`[...document.querySelectorAll('#manage-tasks .chip')].some(c => c.textContent.includes('Isabela'))`), 'dá para cadastrar tarefas da Isabela');
   await b.exit();
 
   // ---------- Migração: dados de antes da Isabela ----------
   await b.ev(`(() => { const s = JSON.parse(localStorage.getItem('tarefinhas:v1'));
-    s.profiles = s.profiles.filter(p => p.id !== 'filha3'); delete s.stars;
+    s.profiles = s.profiles.filter(p => p.id !== 'filhaIsabela'); delete s.stars;
     localStorage.setItem('tarefinhas:v1', JSON.stringify(s)); })()`);
   await b.reload();
   assert.deepEqual(await b.ev(`[...document.querySelectorAll('.profile-card .profile-name')].map(n => n.textContent)`),

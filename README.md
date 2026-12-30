@@ -21,24 +21,24 @@ As tarefas ficam em [`data/tarefas.json`](data/tarefas.json), separadas por perf
 ```json
 {
   "tarefas": {
-    "filha5": [
-      { "id": "filha5-dentes", "icone": "🪥", "titulo": "Escovar os dentes", "dias": "todos" }
+    "filhaAnna": [
+      { "id": "filhaAnna-dentes", "icone": "🪥", "titulo": "Escovar os dentes", "dias": "todos" }
     ],
-    "filha8": [
-      { "id": "filha8-licao", "icone": "📚", "titulo": "Fazer a lição de casa", "dias": "seg-sex" },
-      { "id": "filha8-mochila", "icone": "🎒", "titulo": "Arrumar a mochila", "dias": ["dom", "seg", "ter", "qua", "qui"] },
-      { "id": "filha8-livro", "icone": "📕", "titulo": "Devolver o livro da biblioteca", "inicio": "2027-01-05", "fim": "2027-01-09" }
+    "filhaLaura": [
+      { "id": "filhaLaura-licao", "icone": "📚", "titulo": "Fazer a lição de casa", "dias": "seg-sex" },
+      { "id": "filhaLaura-mochila", "icone": "🎒", "titulo": "Arrumar a mochila", "dias": ["dom", "seg", "ter", "qua", "qui"] },
+      { "id": "filhaLaura-livro", "icone": "📕", "titulo": "Devolver o livro da biblioteca", "inicio": "2027-01-05", "fim": "2027-01-09" }
     ],
-    "filha3": []
+    "filhaIsabela": []
   }
 }
 ```
 
-Perfis: `filha5` = Anna, `filha8` = Laura, `filha3` = Isabela.
+Perfis: `filhaAnna` = Anna, `filhaLaura` = Laura, `filhaIsabela` = Isabela.
 
 | Campo | O que é |
 | --- | --- |
-| `id` | Obrigatório. Identifica a tarefa para sempre: é por ele que o app lembra o que foi marcado. Use letras minúsculas, números e `-`, no padrão `perfil-tarefa` (ex.: `filha8-licao`). Não repita ids. |
+| `id` | Obrigatório. Identifica a tarefa para sempre: é por ele que o app lembra o que foi marcado. Use letras sem acento, números e `-` (maiúsculas e minúsculas contam como diferentes), no padrão `perfil-tarefa` (ex.: `filhaLaura-licao`). Não repita ids. |
 | `titulo` | Obrigatório. O texto que a criança vê. |
 | `icone` | Um emoji. Sem ele, fica ⭐. |
 | `dias` | Tarefa **fixa** (rotina, volta desmarcada todo dia): `"todos"`, `"seg-sex"`, `"fim-de-semana"` ou uma lista com `"dom"`, `"seg"`, `"ter"`, `"qua"`, `"qui"`, `"sex"`, `"sab"`. Sem `dias`, vale todos os dias. |

@@ -37,17 +37,17 @@ const Store = (() => {
   function defaultProfiles() {
     return [
       {
-        id: 'filha5', name: 'Anna', avatar: '🌸', color: '#ffb3c7',
+        id: 'filhaAnna', name: 'Anna', avatar: '🌸', color: '#ffb3c7',
         role: 'child', level: 1, lockedIn: true, layout: 'icons',
         secret: { type: 'figures', value: ['🐶', '🐱', '🐰'] },
       },
       {
-        id: 'filha8', name: 'Laura', avatar: '⭐', color: '#a9c1ff',
+        id: 'filhaLaura', name: 'Laura', avatar: '⭐', color: '#a9c1ff',
         role: 'child', level: 2, lockedIn: false, layout: 'text',
         secret: { type: 'figures', value: ['🦁', '🐸', '🐼'] },
       },
       {
-        id: 'filha3', name: 'Isabela', avatar: '🌈', color: '#fff09e',
+        id: 'filhaIsabela', name: 'Isabela', avatar: '🌈', color: '#fff09e',
         role: 'child', level: 2, lockedIn: true, layout: 'icons',
         secret: { type: 'none' },
       },
@@ -82,7 +82,7 @@ const Store = (() => {
     'fim-de-semana': [6, 0],
   };
   const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
-  const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+  const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]*$/; // maiúsculas valem (filhaLaura-licao); "@" e espaço não
   const isISODate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
     && !Number.isNaN(Date.parse(`${v}T00:00:00`));
 
@@ -105,7 +105,7 @@ const Store = (() => {
     if (!isObject(raw)) return { problem: 'item que não é uma tarefa' };
     const id = typeof raw.id === 'string' ? raw.id.trim() : '';
     if (!ID_PATTERN.test(id)) {
-      return { problem: `tarefa sem id válido (${JSON.stringify(raw.titulo || raw.id || '?')}); use letras minúsculas, números e "-"` };
+      return { problem: `tarefa sem id válido (${JSON.stringify(raw.titulo || raw.id || '?')}); use só letras sem acento, números e "-"` };
     }
     const title = typeof raw.titulo === 'string' ? raw.titulo.trim() : '';
     if (!title) return { id, problem: `"${id}" está sem "titulo"` };
@@ -252,11 +252,35 @@ const Store = (() => {
    * Atualiza dados salvos por versões anteriores do app:
    * - perfis padrão que ainda não existem (ex.: Isabela) entram antes do responsável;
    * - "stars" passa a existir;
-   * - "tasks" sai do blob (agora vem do data/tarefas.json).
+   * - "tasks" sai do blob (agora vem do data/tarefas.json);
+   * - ids antigos dos perfis (filha5/filha8/filha3) viram os com nome (filhaAnna...),
+   *   levando junto as estrelas e as marcações das tarefas "filha5-..." .
    * Devolve true se mudou algo.
    */
-  function migrate(state) {
+  const OLD_PROFILE_IDS = { filha5: 'filhaAnna', filha8: 'filhaLaura', filha3: 'filhaIsabela' };
+
+  function renameOldProfileIds(state) {
     let changed = false;
+    for (const [oldId, newId] of Object.entries(OLD_PROFILE_IDS)) {
+      const profile = state.profiles.find((p) => p.id === oldId);
+      if (!profile || state.profiles.some((p) => p.id === newId)) continue;
+      profile.id = newId;
+      if (isObject(state.stars) && isObject(state.stars[oldId])) {
+        state.stars[newId] = state.stars[oldId];
+        delete state.stars[oldId];
+      }
+      for (const key of Object.keys(state.completions)) {
+        if (!key.startsWith(`${oldId}-`)) continue;
+        state.completions[newId + key.slice(oldId.length)] = state.completions[key];
+        delete state.completions[key];
+      }
+      changed = true;
+    }
+    return changed;
+  }
+
+  function migrate(state) {
+    let changed = renameOldProfileIds(state);
     for (const def of defaultProfiles()) {
       if (state.profiles.some((p) => p.id === def.id)) continue;
       const parentIndex = state.profiles.findIndex((p) => p.role === 'parent');
