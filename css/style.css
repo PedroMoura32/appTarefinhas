@@ -634,3 +634,19 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Catálogo do data/tarefas.json na área do responsável ---------- */
+.catalog-info { margin: 0 0 12px; }
+.catalog-info .help { margin: 0 0 4px; }
+.catalog-info p { margin: 0 0 4px; }
+.notice.warn {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--warn-soft);
+  border: 2px solid var(--warn-line);
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+.notice.warn ul { margin: 6px 0 0; padding-left: 20px; }
+.task-id { font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; opacity: 0.8; }

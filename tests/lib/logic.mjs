@@ -2,15 +2,18 @@
    com um localStorage de mentira, para testar as regras rapidamente.
 
    Atenção: objetos e arrays criados lá dentro vêm de outro "realm" do Node, então
-   compare-os com JSON (eqJSON abaixo) em vez de assert.deepStrictEqual. */
+   compare-os com JSON (eqJSON abaixo) em vez de assert.deepStrictEqual.
+
+   loadLogic({ fetch }) permite simular o download do data/tarefas.json. */
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { REPO_ROOT } from './harness.mjs';
+import { catalogoTexto } from './catalogo.mjs';
 
-export function loadLogic() {
+export function loadLogic(opts = {}) {
   const data = {};
   const logged = []; // console.error/warn do app ficam aqui, para não poluir a saída
   const ctx = {
@@ -24,6 +27,10 @@ export function loadLogic() {
       setItem: (k, v) => { data[k] = String(v); },
       removeItem: (k) => { delete data[k]; },
     },
+    fetch: opts.fetch || (() => Promise.reject(new Error('sem fetch neste teste'))),
+    AbortController,
+    setTimeout,
+    clearTimeout,
   };
   vm.createContext(ctx);
   for (const file of ['util', 'store', 'tasks']) {
@@ -33,6 +40,13 @@ export function loadLogic() {
     vm.runInContext(code, ctx, { filename: `${file}.js` });
   }
   return { Util: ctx.Util, Store: ctx.Store, Tasks: ctx.Tasks, storage: data, logged };
+}
+
+/** Store.load() já com o catálogo de teste aplicado (como depois do download na abertura). */
+export function loadWithCatalog(Store, catalogo) {
+  const s = Store.load();
+  Store.useCatalog(s, typeof catalogo === 'string' ? catalogo : catalogoTexto(catalogo));
+  return s;
 }
 
 export function eqJSON(actual, expected, message) {

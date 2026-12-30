@@ -14,13 +14,19 @@
      em até 1 dia.)
    - Criou um arquivo NOVO que o app precisa? Coloque-o em PRECACHE
      e aumente VERSION.
+
+   Exceção: data/tarefas.json (as tarefas) é "rede primeiro". Editou
+   só esse arquivo? NÃO precisa mexer em VERSION: o app busca o arquivo
+   novo a cada abertura e guarda a cópia para quando estiver offline.
    ============================================================ */
 
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE_PREFIX = 'tarefinhas-';
 const CACHE = CACHE_PREFIX + VERSION;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // não verifica de novo antes de 1 dia
 const LAST_CHECK_KEY = new Request('__sw-last-check__');
+const DATA_PATH = '/data/tarefas.json';
+const DATA_TIMEOUT_MS = 4000; // internet ruim: desiste e usa a cópia guardada
 
 const PRECACHE = [
   './',
@@ -32,6 +38,7 @@ const PRECACHE = [
   'js/confetti.js',
   'js/app.js',
   'js/pwa.js',
+  'data/tarefas.json',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -80,9 +87,33 @@ async function maybeCheckForUpdate() {
   }));
 }
 
+// As tarefas mudam sem nova versão do app: tenta a rede primeiro e guarda a resposta;
+// sem internet (ou demorando demais), devolve a última cópia guardada.
+async function networkFirst(req) {
+  const cache = await caches.open(CACHE);
+  try {
+    const res = await Promise.race([
+      fetch(req, { cache: 'no-store' }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), DATA_TIMEOUT_MS)),
+    ]);
+    if (res && res.ok) await cache.put(req, res.clone());
+    return res;
+  } catch (err) {
+    const cached = await cache.match(req, { ignoreSearch: true });
+    if (cached) return cached;
+    throw err;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  if (url.pathname.endsWith(DATA_PATH)) {
+    event.respondWith(networkFirst(req));
+    return;
+  }
 
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {

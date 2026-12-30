@@ -11,13 +11,13 @@
   const PIN_LEN = 4;
 
   let state = Store.load();
-  const session = { current: null, unlock: null, parentKid: null, draft: null, secretEdit: null, profileDraft: null };
+  const session = { current: null, unlock: null, parentKid: null, secretEdit: null, profileDraft: null };
   let idleTimer = null;
   let lockoutTicker = null;
 
   // ---------- Infra ----------
 
-  const VIEWS = ['home', 'unlock', 'tasks', 'parent', 'editor', 'secret', 'profile'];
+  const VIEWS = ['home', 'unlock', 'tasks', 'parent', 'secret', 'profile'];
 
   function show(name) {
     const target = document.getElementById(`view-${name}`);
@@ -56,7 +56,6 @@
     unlock: () => cancelUnlock(),
     tasks: () => exitProfile(profileById(session.current)),
     parent: () => goHome(),
-    editor: () => closeEditor(),
     secret: () => closeSecretEditor(),
     profile: () => closeProfileEditor(),
   };
@@ -126,7 +125,8 @@
     document.addEventListener(evt, resetIdle, { passive: true }));
 
   // Fechou o app, trocou de app ou bloqueou a tela: volta para a tela inicial.
-  document.addEventListener('visibilitychange', () => { if (document.hidden) goHome(); });
+  // Voltou para o app: busca de novo o data/tarefas.json (pode ter mudado no GitHub).
+  document.addEventListener('visibilitychange', () => { if (document.hidden) goHome(); else refreshTasks(); });
   window.addEventListener('pagehide', goHome);
 
   // ---------- Tela inicial (RF01) ----------
@@ -134,7 +134,6 @@
   function goHome() {
     session.current = null;
     session.unlock = null;
-    session.draft = null;
     session.secretEdit = null;
     session.profileDraft = null;
     clearTimeout(idleTimer);
@@ -416,7 +415,10 @@
       items.length
         ? el('ul', { class: `task-list ${profile.layout === 'icons' ? 'icons' : 'text'}` },
           items.map((item) => taskItem(item)))
-        : el('div', { class: 'empty' }, el('span', { 'aria-hidden': 'true' }, '🎈'), 'Nenhuma tarefa para hoje!'),
+        : state.catalog.status === 'none'
+          ? el('div', { class: 'empty', id: 'no-catalog' }, el('span', { 'aria-hidden': 'true' }, '📡'),
+            'Ainda não consegui buscar as tarefas. Conecte à internet e abra o app de novo.')
+          : el('div', { class: 'empty' }, el('span', { 'aria-hidden': 'true' }, '🎈'), 'Nenhuma tarefa para hoje!'),
     );
 
     show('tasks');
@@ -554,10 +556,8 @@
             el('button', { type: 'button', class: 'btn open-profile', onclick: () => openProfile(kid) }, 'Abrir'))))),
 
       el('section', { class: 'card', id: 'manage-tasks' },
-        el('div', { class: 'card-head' },
-          el('h2', {}, 'Tarefas'),
-          el('button', { type: 'button', class: 'btn primary', id: 'new-task-btn', onclick: () => openEditor(null) },
-            '+ Nova tarefa')),
+        el('h2', {}, 'Tarefas'),
+        catalogInfo(),
         el('div', { class: 'chips' }, kids.map((kid) => el('button', {
           type: 'button',
           class: `chip${kid.id === selected.id ? ' is-on' : ''}`,
@@ -566,7 +566,7 @@
         }, `${kid.avatar} ${kid.name}`))),
         kidTasks.length
           ? kidTasks.map((task) => manageRow(task, today))
-          : el('p', { class: 'muted' }, `${selected.name} ainda não tem tarefas.`)),
+          : el('p', { class: 'muted' }, `${selected.name} não tem tarefas no data/tarefas.json.`)),
 
       el('section', { class: 'card' },
         el('h2', {}, 'Tarefas atrasadas'),
@@ -577,8 +577,7 @@
               el('div', { class: 'row-title' }, task.title),
               el('div', { class: 'muted' }, `${kid.name} · prazo era ${Util.formatShort(task.end)}`)),
             el('div', { class: 'row-actions' },
-              el('button', { type: 'button', class: 'btn primary', onclick: () => forceComplete(task) }, 'Concluir'),
-              el('button', { type: 'button', class: 'btn danger', onclick: () => removeTask(task) }, 'Remover'))))
+              el('button', { type: 'button', class: 'btn primary', onclick: () => forceComplete(task) }, 'Concluir'))))
           : el('p', { class: 'muted' }, 'Nenhuma tarefa atrasada 👍')),
 
       el('section', { class: 'card', id: 'manage-secrets' },
@@ -806,7 +805,7 @@
     renderParent();
   }
 
-  /** Linha de uma tarefa na lista de gerenciamento, com Editar e Excluir. */
+  /** Linha de uma tarefa no catálogo (só leitura: as tarefas se editam no data/tarefas.json). */
   function manageRow(task, today) {
     let badge = null;
     if (task.type === 'once') {
@@ -821,147 +820,25 @@
         el('div', { class: 'row-title' }, task.title),
         el('div', { class: 'muted small' },
           task.type === 'fixed' ? `🔁 ${Tasks.describe(task)}` : `📅 ${Tasks.describe(task)}`,
-          badge ? el('span', { class: `badge ${badge[1]}` }, badge[0]) : null)),
-      el('div', { class: 'row-actions' },
-        el('button', {
-          type: 'button', class: 'btn btn-sq', title: 'Editar', 'aria-label': `Editar ${task.title}`,
-          onclick: () => openEditor(task),
-        }, '✏️'),
-        el('button', {
-          type: 'button', class: 'btn btn-sq danger', title: 'Excluir', 'aria-label': `Excluir ${task.title}`,
-          onclick: () => removeTask(task),
-        }, '🗑️')));
+          badge ? el('span', { class: `badge ${badge[1]}` }, badge[0]) : null),
+        el('div', { class: 'muted small task-id' }, task.id)));
   }
 
-  // ---------- Formulário de tarefa (B3-01, B3-02) ----------
-
-  const TASK_ICONS = [
-    '🪥', '🛏️', '🧸', '👕', '🧦', '👟', '🛁', '🚿', '🍽️', '🥛', '🍎', '💧',
-    '📚', '📖', '✏️', '🎒', '🎨', '🎹', '⚽', '🚲', '🧹', '🧺', '🗑️', '🌱',
-    '🐶', '🐱', '😴', '🙏', '📕', '⭐',
-  ];
-
-  function openEditor(task) {
-    const today = Util.todayISO();
-    session.draft = {
-      id: task ? task.id : null,
-      profileId: task ? task.profileId : session.parentKid,
-      type: task ? task.type : 'fixed',
-      title: task ? task.title : '',
-      icon: task ? task.icon : '⭐',
-      days: task && task.days ? [...task.days] : [0, 1, 2, 3, 4, 5, 6],
-      start: (task && task.start) || today,
-      end: (task && task.end) || Util.addDays(today, 6),
-    };
-    renderEditor();
-  }
-
-  function closeEditor() {
-    session.draft = null;
-    renderParent();
-  }
-
-  function renderEditor() {
-    const d = session.draft;
-    const kids = state.profiles.filter((p) => p.role === 'child');
-    const root = document.getElementById('view-editor');
-    const update = (patch) => { Object.assign(d, patch); renderEditor(); };
-    const icons = TASK_ICONS.includes(d.icon) ? TASK_ICONS : [d.icon, ...TASK_ICONS];
-    const toggleDay = (day) => update({
-      days: d.days.includes(day) ? d.days.filter((x) => x !== day) : [...d.days, day],
-    });
-
-    const field = (label, ...content) => el('div', { class: 'field' },
-      el('span', { class: 'field-label' }, label), ...content);
-
-    fill(root,
-      el('header', { class: 'topbar' },
-        el('div', { class: 'who' },
-          backButton(closeEditor),
-          el('h1', {}, d.id ? 'Editar tarefa' : 'Nova tarefa'))),
-
-      el('section', { class: 'card' },
-        field('Para quem',
-          el('div', { class: 'chips' }, kids.map((kid) => el('button', {
-            type: 'button', class: `chip${d.profileId === kid.id ? ' is-on' : ''}`,
-            'aria-pressed': String(d.profileId === kid.id),
-            onclick: () => update({ profileId: kid.id }),
-          }, `${kid.avatar} ${kid.name}`)))),
-
-        field('Nome da tarefa',
-          el('input', {
-            type: 'text', id: 'task-title', class: 'input', maxlength: String(Tasks.TITLE_MAX),
-            placeholder: 'Ex.: Escovar os dentes', autocomplete: 'off', value: d.title,
-            oninput: (e) => { d.title = e.target.value; },
-          })),
-
-        field('Ícone',
-          el('div', { class: 'icon-grid' }, icons.map((icon) => el('button', {
-            type: 'button', class: `icon-btn${d.icon === icon ? ' is-on' : ''}`,
-            'aria-pressed': String(d.icon === icon), 'aria-label': `Ícone ${icon}`,
-            onclick: () => update({ icon }),
-          }, icon)))),
-
-        field('Tipo',
-          el('div', { class: 'seg' },
-            el('button', {
-              type: 'button', class: `chip${d.type === 'fixed' ? ' is-on' : ''}`, id: 'type-fixed',
-              'aria-pressed': String(d.type === 'fixed'), onclick: () => update({ type: 'fixed' }),
-            }, '🔁 Fixa (rotina)'),
-            el('button', {
-              type: 'button', class: `chip${d.type === 'once' ? ' is-on' : ''}`, id: 'type-once',
-              'aria-pressed': String(d.type === 'once'), onclick: () => update({ type: 'once' }),
-            }, '📅 Avulsa (com prazo)')),
-          el('p', { class: 'help' }, d.type === 'fixed'
-            ? 'Aparece nos dias escolhidos e volta desmarcada todo dia.'
-            : 'Vale entre o início e o fim. Se não for feita até o fim, fica como atrasada.')),
-
-        d.type === 'fixed'
-          ? field('Dias da semana',
-            el('div', { class: 'chips days' }, Tasks.DAY_ORDER.map((day) => el('button', {
-              type: 'button', class: `chip${d.days.includes(day) ? ' is-on' : ''}`,
-              'aria-pressed': String(d.days.includes(day)), 'data-day': String(day),
-              onclick: () => toggleDay(day),
-            }, Tasks.DAY_LABELS[day]))),
-            el('div', { class: 'quick' },
-              el('button', { type: 'button', class: 'link-inline', onclick: () => update({ days: [0, 1, 2, 3, 4, 5, 6] }) }, 'Todos os dias'),
-              el('button', { type: 'button', class: 'link-inline', onclick: () => update({ days: [1, 2, 3, 4, 5] }) }, 'Seg a Sex'),
-              el('button', { type: 'button', class: 'link-inline', onclick: () => update({ days: [0, 6] }) }, 'Fim de semana')))
-          : field('Período',
-            el('div', { class: 'date-row' },
-              el('label', { class: 'date-field' }, el('span', { class: 'muted' }, 'Começa em'),
-                el('input', {
-                  type: 'date', id: 'task-start', class: 'input', value: d.start,
-                  onchange: (e) => update({ start: e.target.value, end: e.target.value > d.end ? e.target.value : d.end }),
-                })),
-              el('label', { class: 'date-field' }, el('span', { class: 'muted' }, 'Termina em'),
-                el('input', {
-                  type: 'date', id: 'task-end', class: 'input', value: d.end, min: d.start,
-                  onchange: (e) => update({ end: e.target.value }),
-                })))),
-
-        el('div', { class: 'form-actions' },
-          el('button', { type: 'button', class: 'btn', onclick: closeEditor }, 'Cancelar'),
-          el('button', { type: 'button', class: 'btn primary', id: 'save-task-btn', onclick: saveDraft }, 'Salvar'))),
-    );
-
-    show('editor');
-  }
-
-  function saveDraft() {
-    const d = session.draft;
-    const owner = profileById(d.profileId);
-    const error = (!owner || owner.role !== 'child') ? 'Escolha para quem é a tarefa.' : Tasks.validate(d);
-    if (error) {
-      toast(error);
-      return;
-    }
-    const saved = Tasks.save(state, d);
-    persist();
-    session.parentKid = saved.profileId;
-    session.draft = null;
-    toast('Tarefa salva.');
-    renderParent();
+  /** Aviso sobre o data/tarefas.json: de quando é a lista, falhas e tarefas puladas. */
+  function catalogInfo() {
+    const c = state.catalog;
+    const when = c.loadedAt
+      ? new Date(c.loadedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      : null;
+    return el('div', { class: 'catalog-info' },
+      el('p', { class: 'help' }, 'As tarefas vêm do arquivo data/tarefas.json do GitHub. Para criar, mudar ou tirar uma tarefa, edite esse arquivo (veja o README).'),
+      when ? el('p', { class: 'muted small', id: 'catalog-when' }, `Lista atualizada em ${when}`) : null,
+      c.error ? el('p', { class: 'notice warn', id: 'catalog-error' }, `⚠️ ${c.error}`) : null,
+      c.problems.length
+        ? el('div', { class: 'notice warn', id: 'catalog-problems' },
+          el('p', {}, `⚠️ ${c.problems.length === 1 ? '1 item do arquivo foi ignorado' : `${c.problems.length} itens do arquivo foram ignorados`}:`),
+          el('ul', {}, c.problems.map((p) => el('li', {}, p))))
+        : null);
   }
 
   function forceComplete(task) {
@@ -971,12 +848,15 @@
     renderParent();
   }
 
-  function removeTask(task) {
-    if (!window.confirm(`Excluir a tarefa “${task.title}”?`)) return;
-    Tasks.remove(state, task.id);
-    persist();
-    toast('Tarefa removida.');
-    renderParent();
+  // ---------- Tarefas do data/tarefas.json ----------
+
+  /** Busca o catálogo e, se mudou, redesenha a tela que mostra tarefas. */
+  function refreshTasks() {
+    return Store.refreshTasks(state).then((changed) => {
+      if (changed) persist(); // grava as marcações já sem as de tarefas que saíram do arquivo
+      if (currentView === 'tasks' && session.current) renderTasks();
+      else if (currentView === 'parent') renderParent();
+    }).catch((err) => console.warn('[Tarefinhas] Falha ao atualizar as tarefas', err));
   }
 
   // ---------- Início ----------
@@ -989,4 +869,5 @@
   }
 
   goHome();
+  refreshTasks(); // a cada abertura do app
 })();

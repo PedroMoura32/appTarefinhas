@@ -4,7 +4,7 @@ PWA de rotina para as filhas: cada uma tem seu perfil, protegido por senha de fi
 
 ## Rodar localmente
 
-O service worker só funciona em `https` ou `localhost`:
+Use um servidor local: as tarefas vêm do `data/tarefas.json` por `fetch`, que não funciona abrindo o `index.html` com dois cliques (`file://`), e o service worker só funciona em `https` ou `localhost`:
 
 ```bash
 npx serve .
@@ -13,6 +13,44 @@ python -m http.server 8080
 ```
 
 Para instalar no Android, publique em HTTPS (ex.: GitHub Pages), abra no Chrome e use "Adicionar à tela inicial".
+
+## Editar as tarefas
+
+As tarefas ficam em [`data/tarefas.json`](data/tarefas.json), separadas por perfil. Para criar, mudar ou tirar uma tarefa, edite esse arquivo (pelo próprio site do GitHub, no lápis ✏️, ou no computador) e faça o commit. Não precisa mexer no código nem subir `VERSION` no `sw.js`: o app busca o arquivo de novo toda vez que é aberto (e ao voltar do segundo plano). No celular, a mudança aparece na próxima abertura com internet; o GitHub Pages pode levar alguns minutos para publicar.
+
+```json
+{
+  "tarefas": {
+    "filha5": [
+      { "id": "filha5-dentes", "icone": "🪥", "titulo": "Escovar os dentes", "dias": "todos" }
+    ],
+    "filha8": [
+      { "id": "filha8-licao", "icone": "📚", "titulo": "Fazer a lição de casa", "dias": "seg-sex" },
+      { "id": "filha8-mochila", "icone": "🎒", "titulo": "Arrumar a mochila", "dias": ["dom", "seg", "ter", "qua", "qui"] },
+      { "id": "filha8-livro", "icone": "📕", "titulo": "Devolver o livro da biblioteca", "inicio": "2027-01-05", "fim": "2027-01-09" }
+    ],
+    "filha3": []
+  }
+}
+```
+
+Perfis: `filha5` = Anna, `filha8` = Laura, `filha3` = Isabela.
+
+| Campo | O que é |
+| --- | --- |
+| `id` | Obrigatório. Identifica a tarefa para sempre: é por ele que o app lembra o que foi marcado. Use letras minúsculas, números e `-`, no padrão `perfil-tarefa` (ex.: `filha8-licao`). Não repita ids. |
+| `titulo` | Obrigatório. O texto que a criança vê. |
+| `icone` | Um emoji. Sem ele, fica ⭐. |
+| `dias` | Tarefa **fixa** (rotina, volta desmarcada todo dia): `"todos"`, `"seg-sex"`, `"fim-de-semana"` ou uma lista com `"dom"`, `"seg"`, `"ter"`, `"qua"`, `"qui"`, `"sex"`, `"sab"`. Sem `dias`, vale todos os dias. |
+| `inicio` / `fim` | Tarefa **avulsa** (com prazo), datas no formato `AAAA-MM-DD`. Aparece a partir do início; se não for feita até o fim, fica como **atrasada** até o responsável concluir. Sem `fim`, vale só no dia do início. |
+
+Cuidados:
+
+- **Nunca troque o `id` de uma tarefa que já existe.** Pode mudar título, ícone, dias e datas à vontade; as marcações continuam. Trocar o id é o mesmo que apagar a tarefa e criar outra.
+- Apagar uma tarefa do arquivo tira ela do app e limpa as marcações dela no aparelho.
+- Uma tarefa com erro (dia escrito errado, data em outro formato, id repetido) é pulada e as outras continuam funcionando. A **Área do Responsável → Tarefas** mostra o aviso do que foi ignorado e de quando a lista foi atualizada.
+- Se o arquivo inteiro ficar inválido (uma vírgula ou aspas faltando), o app ignora a versão nova e continua com a última que funcionou, também com aviso na Área do Responsável. Para conferir antes do commit: `node tests/catalogo.mjs`.
+- Sem internet, o app usa a última versão do arquivo que conseguiu baixar.
 
 ## Senhas padrão
 
@@ -23,7 +61,7 @@ Para instalar no Android, publique em HTTPS (ex.: GitHub Pages), abra no Chrome 
 | Isabela (3) | sem senha própria | Abre com a senha da Laura ou do responsável; não sai sozinha |
 | Responsável | PIN `1234` | Tudo, inclusive a área parental |
 
-Troque as senhas logo no primeiro uso, pela **Área do responsável → Senhas**. Nome, avatar e cor de cada filha também se editam por lá (**Perfis → ✏️**). Os padrões só valem na primeira execução; depois disso vale o que está salvo no aparelho (`localStorage`).
+Troque as senhas logo no primeiro uso, pela **Área do responsável → Senhas**. Nome, avatar e cor de cada filha também se editam por lá (**Perfis → ✏️**). Os padrões só valem na primeira execução; depois disso vale o que está salvo no aparelho (`localStorage`). O aparelho guarda só perfis, senhas, marcações e estrelas; as tarefas vêm sempre do `data/tarefas.json`.
 
 ## Estrutura
 
@@ -31,7 +69,8 @@ Troque as senhas logo no primeiro uso, pela **Área do responsável → Senhas**
 index.html            telas (seções trocadas via JS)
 css/style.css         estilos, mobile first
 js/util.js            datas locais e helper de DOM
-js/store.js           estado, dados padrão e localStorage
+data/tarefas.json     as tarefas de cada filha (edite aqui)
+js/store.js           estado do aparelho (localStorage) e leitura do data/tarefas.json
 js/tasks.js           regras: fixa, avulsa e atrasada
 js/app.js             telas, senha, bloqueio por inatividade, botão voltar
 js/pwa.js             service worker e botão "Instalar app"
@@ -49,5 +88,5 @@ tests/                testes automatizados (ver tests/README.md)
 ## Publicar uma atualização
 
 1. Rode `node tests/run-all.mjs` e confira que tudo passa.
-2. Suba `VERSION` em `sw.js` (ex.: `v2` → `v3`). Se criou um arquivo novo, coloque-o também em `PRECACHE`.
+2. Suba `VERSION` em `sw.js` (ex.: `v2` → `v3`). Se criou um arquivo novo, coloque-o também em `PRECACHE`. (Mudou só o `data/tarefas.json`? Não precisa: veja "Editar as tarefas".)
 3. Faça o commit e o push. O app instalado pega a versão nova na próxima vez que for aberto (ou em até 1 dia, pela checagem automática).

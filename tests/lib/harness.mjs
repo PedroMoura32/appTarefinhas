@@ -15,6 +15,10 @@
 
    Cada teste sobe seu próprio Chrome (perfil novo, localStorage limpo),
    numa porta de depuração sorteada, e fecha o Chrome no final.
+   O app é servido por um servidor local (http://localhost), porque as
+   tarefas vêm do data/tarefas.json via fetch, que não funciona por file://.
+   Esse servidor entrega o catálogo de teste (lib/catalogo.mjs) no lugar do
+   data/tarefas.json de verdade; b.setCatalog(...) troca o catálogo no meio do teste.
    Por padrão a janela simula um celular (390 x 844).
    ============================================================ */
 
@@ -23,10 +27,14 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { serve } from './server.mjs';
+import { catalogoTexto } from './catalogo.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '..', '..');
-export const APP_URL = pathToFileURL(join(REPO_ROOT, 'index.html')).href;
+/** O app aberto direto do arquivo (sem servidor): não consegue baixar as tarefas. */
+export const FILE_URL = pathToFileURL(join(REPO_ROOT, 'index.html')).href;
+const CATALOG_PATH = '/data/tarefas.json';
 
 // Windows: caminho padrão do Chrome. Ajuste com a variável CHROME_PATH se o seu for outro.
 const CHROME_PATH = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -58,7 +66,7 @@ async function getWsUrl(port) {
 
 /**
  * Sobe um Chrome headless, conecta via CDP e chama fn(b) com os utilitários abaixo.
- * opts: { width, height, mobile, shotsDir }
+ * opts: { width, height, mobile, shotsDir, catalogo (objeto/texto; null = 404) }
  */
 export async function withBrowser(fn, opts = {}) {
   const port = 9500 + Math.floor(Math.random() * 400);
@@ -67,6 +75,8 @@ export async function withBrowser(fn, opts = {}) {
   const mobile = opts.mobile !== false;
   const shotsDir = opts.shotsDir || join(REPO_ROOT, 'tests', '.shots');
   const profileDir = mkdtempSync(join(tmpdir(), 'tarefinhas-test-'));
+  const toText = (c) => (c === null ? null : typeof c === 'string' ? c : catalogoTexto(c));
+  const server = await serve(undefined, { [CATALOG_PATH]: toText('catalogo' in opts ? opts.catalogo : undefined) });
 
   const chrome = spawn(CHROME_PATH, [
     '--headless=new', `--remote-debugging-port=${port}`, '--no-first-run', '--disable-gpu',
@@ -126,7 +136,7 @@ export async function withBrowser(fn, opts = {}) {
     };
 
     /** Abre o app com o localStorage limpo (dados padrão do primeiro uso). */
-    const goto = async (url = APP_URL) => {
+    const goto = async (url = server.url) => {
       await send('Page.navigate', { url });
       await sleep(700);
       await ev('localStorage.clear()').catch(() => {});
@@ -171,12 +181,15 @@ export async function withBrowser(fn, opts = {}) {
     const b = {
       send, ev, click, clickText, setValue, shot, sleep, setViewport, goto, reload,
       view, h1, hint, toast, stored, cleanText, card, figs, digits, parentLogin, exit, back,
-      consoleErrors, port,
+      consoleErrors, port, server,
+      /** Troca o data/tarefas.json servido (objeto, texto ou null para 404). */
+      setCatalog: (c) => server.setRoute(CATALOG_PATH, toText(c)),
     };
     await fn(b);
   } finally {
     try { ws?.close(); } catch (_) { /* ignorado */ }
     try { chrome.kill(); } catch (_) { /* ignorado */ }
+    await server.close().catch(() => {});
     await sleep(300);
     try { rmSync(profileDir, { recursive: true, force: true }); } catch (_) { /* Chrome ainda soltando arquivos */ }
   }

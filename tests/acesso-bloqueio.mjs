@@ -111,11 +111,11 @@ await withBrowser(async (b) => {
   await b.back();
 
   await b.parentLogin();
-  await b.click('#new-task-btn'); await b.sleep(150);
-  await b.setValue('#task-title', 'Rascunho');
+  await b.click('#manage-profiles .edit-profile'); await b.sleep(150);
+  await b.setValue('#profile-name', 'Rascunho');
   await b.sleep(IDLE_FAKE_MS + 700);
   assert.equal(await b.view(), 'view-home', 'formulário parado volta ao início');
-  assert.equal((await b.stored()).tasks.some((t) => t.title === 'Rascunho'), false, 'rascunho não é salvo');
+  assert.equal((await b.stored()).profiles.some((p) => p.name === 'Rascunho'), false, 'rascunho não é salvo');
   await b.ev(`localStorage.removeItem('teste:inatividade-rapida')`);
 
   // ---------- App em segundo plano / tela bloqueada (RNF03) ----------
@@ -133,8 +133,8 @@ await withBrowser(async (b) => {
 
   // ---------- Dados corrompidos no navegador (RNF09) ----------
   for (const raw of ['{lixo', '{"schema":1}', '[]',
-    '{"schema":1,"tasks":[],"completions":{}}',
-    '{"schema":1,"profiles":[],"tasks":[],"completions":{}}']) {
+    '{"schema":1,"completions":{}}',
+    '{"schema":1,"profiles":[],"completions":{}}']) {
     await b.ev(`localStorage.setItem('tarefinhas:v1', ${JSON.stringify(raw)})`);
     await b.reload();
     assert.equal(await b.view(), 'view-home', `abre com dados ${raw}`);

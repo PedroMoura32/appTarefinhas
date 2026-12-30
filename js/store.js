@@ -1,8 +1,21 @@
-/* Persistência no localStorage (RNF09). */
+/* Persistência (RNF09).
+ *
+ * Duas fontes de dados:
+ * - data/tarefas.json (versionado no GitHub): o catálogo de tarefas. É buscado a cada
+ *   abertura do app; a última versão lida fica guardada no aparelho para quando não
+ *   houver internet.
+ * - localStorage: só o estado do aparelho — perfis (nome, avatar, cor, senhas),
+ *   marcações, estrelas e a trava de senha. As tarefas NÃO ficam nesse blob.
+ *
+ * As marcações são casadas com as tarefas pelo id fixo de cada tarefa do JSON.
+ */
 const Store = (() => {
   'use strict';
 
   const KEY = 'tarefinhas:v1';
+  const CATALOG_KEY = 'tarefinhas:v1:catalogo'; // última versão boa do data/tarefas.json
+  const TASKS_URL = 'data/tarefas.json';
+  const FETCH_TIMEOUT_MS = 6000;
   const SCHEMA = 1;
   const KEEP_HISTORY_DAYS = 60;
 
@@ -46,40 +59,10 @@ const Store = (() => {
     ];
   }
 
-  /** Tarefas de exemplo, só para a primeira execução. */
-  function sampleTasks(today) {
-    const everyDay = [0, 1, 2, 3, 4, 5, 6];
-    const weekdays = [1, 2, 3, 4, 5];
-    const fixed = (profileId, icon, title, days = everyDay) =>
-      ({ id: Util.uid(), profileId, type: 'fixed', icon, title, days });
-    const once = (profileId, icon, title, start, end) =>
-      ({ id: Util.uid(), profileId, type: 'once', icon, title, start, end });
-
-    return [
-      fixed('filha5', '🪥', 'Escovar os dentes'),
-      fixed('filha5', '🛏️', 'Arrumar a cama'),
-      fixed('filha5', '🧸', 'Guardar os brinquedos'),
-      fixed('filha5', '👕', 'Vestir a roupa sozinha'),
-      once('filha5', '🌱', 'Regar a plantinha', today, Util.addDays(today, 3)),
-
-      fixed('filha8', '🪥', 'Escovar os dentes'),
-      fixed('filha8', '📚', 'Fazer a lição de casa', weekdays),
-      fixed('filha8', '📖', 'Ler 15 minutos'),
-      fixed('filha8', '🎒', 'Arrumar a mochila', [0, 1, 2, 3, 4]),
-      fixed('filha8', '🧸', 'Ajudar a irmãzinha a guardar os brinquedos'),
-      once('filha8', '📕', 'Devolver o livro da biblioteca',
-        Util.addDays(today, -5), Util.addDays(today, -1)),
-
-      fixed('filha3', '🪥', 'Escovar os dentes'),
-      fixed('filha3', '🧸', 'Guardar os brinquedos'),
-    ];
-  }
-
   function defaultState() {
     return {
       schema: SCHEMA,
       profiles: defaultProfiles(),
-      tasks: sampleTasks(Util.todayISO()),
       // fixa: "<id>@AAAA-MM-DD" -> timestamp | avulsa: "<id>" -> timestamp
       completions: {},
       // B5-01: estrela do dia com tudo feito — { [profileId]: { 'AAAA-MM-DD': true } }
@@ -88,10 +71,188 @@ const Store = (() => {
     };
   }
 
+  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+  // ---------- Catálogo de tarefas (data/tarefas.json) ----------
+
+  const DAY_NAMES = { dom: 0, seg: 1, ter: 2, qua: 3, qui: 4, sex: 5, sab: 6, 'sáb': 6 };
+  const DAY_PRESETS = {
+    todos: [1, 2, 3, 4, 5, 6, 0],
+    'seg-sex': [1, 2, 3, 4, 5],
+    'fim-de-semana': [6, 0],
+  };
+  const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+  const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+  const isISODate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+    && !Number.isNaN(Date.parse(`${v}T00:00:00`));
+
+  /** Converte o campo "dias" do JSON em números (0 = domingo). Devolve null se inválido. */
+  function parseDays(value) {
+    if (value === undefined) return DAY_PRESETS.todos;
+    if (typeof value === 'string') return DAY_PRESETS[value.trim().toLowerCase()] || null;
+    if (!Array.isArray(value) || !value.length) return null;
+    const days = new Set();
+    for (const name of value) {
+      const day = typeof name === 'string' ? DAY_NAMES[name.trim().toLowerCase()] : undefined;
+      if (day === undefined) return null;
+      days.add(day);
+    }
+    return WEEK_ORDER.filter((d) => days.has(d));
+  }
+
+  /** Uma tarefa do JSON no formato interno do app, ou a mensagem do problema. */
+  function parseTask(raw, profileId) {
+    if (!isObject(raw)) return { problem: 'item que não é uma tarefa' };
+    const id = typeof raw.id === 'string' ? raw.id.trim() : '';
+    if (!ID_PATTERN.test(id)) {
+      return { problem: `tarefa sem id válido (${JSON.stringify(raw.titulo || raw.id || '?')}); use letras minúsculas, números e "-"` };
+    }
+    const title = typeof raw.titulo === 'string' ? raw.titulo.trim() : '';
+    if (!title) return { id, problem: `"${id}" está sem "titulo"` };
+    const icon = typeof raw.icone === 'string' && raw.icone.trim() ? raw.icone.trim() : '⭐';
+    const base = { id, profileId, icon, title };
+
+    if ('inicio' in raw || 'fim' in raw) {
+      const start = raw.inicio;
+      const end = raw.fim === undefined ? raw.inicio : raw.fim;
+      if (!isISODate(start) || !isISODate(end)) {
+        return { id, problem: `"${id}": "inicio" e "fim" precisam estar no formato AAAA-MM-DD` };
+      }
+      if (end < start) return { id, problem: `"${id}": o "fim" está antes do "inicio"` };
+      return { task: { ...base, type: 'once', start, end } };
+    }
+
+    const days = parseDays(raw.dias);
+    if (!days) {
+      return { id, problem: `"${id}": "dias" deve ser "todos", "seg-sex", "fim-de-semana" ou uma lista como ["seg", "qua"]` };
+    }
+    return { task: { ...base, type: 'fixed', days } };
+  }
+
+  /**
+   * Lê o texto do data/tarefas.json.
+   * Devolve { tasks, problems, keepIds } ou { error } se o arquivo não dá para usar.
+   * Tarefas com problema são puladas (e listadas em problems) sem derrubar as outras.
+   */
+  function parseCatalog(text, profiles = defaultProfiles()) {
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (err) {
+      return { error: `o arquivo não é um JSON válido (${err.message})` };
+    }
+    if (!isObject(data) || !isObject(data.tarefas)) return { error: 'falta o bloco "tarefas" no arquivo' };
+
+    const childIds = new Set(profiles.filter((p) => p.role === 'child').map((p) => p.id));
+    const tasks = [];
+    const problems = [];
+    const seen = new Set();
+    const keepIds = new Set(); // ids citados no arquivo, mesmo com problema: não apaga as marcações deles
+
+    for (const [profileId, list] of Object.entries(data.tarefas)) {
+      if (!childIds.has(profileId)) { problems.push(`perfil "${profileId}" não existe; use ${[...childIds].join(', ')}`); continue; }
+      if (!Array.isArray(list)) { problems.push(`"${profileId}" precisa ser uma lista [ ... ]`); continue; }
+      for (const raw of list) {
+        const r = parseTask(raw, profileId);
+        if (r.id) keepIds.add(r.id);
+        if (r.problem) { problems.push(r.problem); continue; }
+        if (seen.has(r.task.id)) { problems.push(`id repetido: "${r.task.id}" (só a primeira vale)`); continue; }
+        seen.add(r.task.id);
+        keepIds.add(r.task.id);
+        tasks.push(r.task);
+      }
+    }
+    if (!tasks.length) {
+      return { error: problems.length ? `nenhuma tarefa válida (${problems[0]})` : 'o arquivo não tem nenhuma tarefa' };
+    }
+    return { tasks, problems, keepIds: [...keepIds] };
+  }
+
+  /** Apaga marcações antigas e, se o catálogo já foi lido, as de tarefas que saíram do arquivo. */
+  function prune(state) {
+    const cutoff = Util.addDays(Util.todayISO(), -KEEP_HISTORY_DAYS);
+    const known = state.catalog.status === 'none' ? null : new Set(state.catalog.keepIds);
+    for (const key of Object.keys(state.completions)) {
+      const [id, date] = key.split('@');
+      if ((known && !known.has(id)) || (date && date < cutoff)) delete state.completions[key];
+    }
+    return state;
+  }
+
+  /** Coloca um catálogo já lido no estado e limpa as marcações órfãs. */
+  function applyCatalog(state, parsed, status, loadedAt) {
+    state.tasks = parsed.tasks;
+    state.catalog = {
+      status, loadedAt, error: null, problems: parsed.problems, keepIds: parsed.keepIds,
+    };
+    prune(state);
+  }
+
+  /**
+   * Usa o texto de um data/tarefas.json recém-baixado. Se estiver bom, vira o catálogo
+   * do app e fica guardado para uso offline. Se não, mantém o que já havia.
+   * Devolve true se as tarefas mudaram.
+   */
+  function useCatalog(state, text, loadedAt = Date.now()) {
+    const parsed = parseCatalog(text, state.profiles);
+    if (parsed.error) {
+      console.warn('[Tarefinhas] data/tarefas.json ignorado:', parsed.error);
+      state.catalog.error = `Não deu para usar o data/tarefas.json: ${parsed.error}.`;
+      return false;
+    }
+    const before = JSON.stringify(state.tasks);
+    applyCatalog(state, parsed, 'fresh', loadedAt);
+    try {
+      localStorage.setItem(CATALOG_KEY, JSON.stringify({ text, loadedAt }));
+    } catch (err) {
+      console.warn('[Tarefinhas] Não consegui guardar o catálogo para uso offline', err);
+    }
+    return JSON.stringify(state.tasks) !== before;
+  }
+
+  /** A última versão boa do catálogo guardada no aparelho (para abrir sem internet). */
+  function loadCachedCatalog(state) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(CATALOG_KEY));
+      if (isObject(cached) && typeof cached.text === 'string') {
+        const parsed = parseCatalog(cached.text, state.profiles);
+        if (!parsed.error) { applyCatalog(state, parsed, 'cache', cached.loadedAt || 0); return; }
+      }
+    } catch (_) { /* cache ilegível: segue sem ele */ }
+    prune(state); // sem catálogo: só tira as marcações antigas, nunca as "órfãs"
+  }
+
+  /**
+   * Busca o data/tarefas.json (a cada abertura do app). Sem internet ou com erro,
+   * fica com a última versão guardada. Devolve true se a lista de tarefas mudou.
+   */
+  async function refreshTasks(state) {
+    let text;
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : null;
+    try {
+      const res = await fetch(TASKS_URL, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      text = await res.text();
+    } catch (err) {
+      console.warn('[Tarefinhas] Não consegui baixar as tarefas; usando a última versão guardada.', err);
+      state.catalog.error = state.catalog.status === 'none'
+        ? 'Ainda não consegui baixar as tarefas. Conecte à internet e abra o app de novo.'
+        : 'Sem conexão agora: mostrando a última versão das tarefas.';
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+    return useCatalog(state, text);
+  }
+
+  // ---------- Estado do aparelho (localStorage) ----------
+
   /**
    * Atualiza dados salvos por versões anteriores do app:
    * - perfis padrão que ainda não existem (ex.: Isabela) entram antes do responsável;
-   * - "stars" passa a existir.
+   * - "stars" passa a existir;
+   * - "tasks" sai do blob (agora vem do data/tarefas.json).
    * Devolve true se mudou algo.
    */
   function migrate(state) {
@@ -103,31 +264,21 @@ const Store = (() => {
       changed = true;
     }
     if (!isObject(state.stars)) { state.stars = {}; changed = true; }
+    if ('tasks' in state) { delete state.tasks; changed = true; }
     return changed;
   }
 
-  /** Apaga marcações de tarefas fixas muito antigas e de tarefas que não existem mais. */
-  function prune(state) {
-    const cutoff = Util.addDays(Util.todayISO(), -KEEP_HISTORY_DAYS);
-    const ids = new Set(state.tasks.map((t) => t.id));
-    for (const key of Object.keys(state.completions)) {
-      const [id, date] = key.split('@');
-      if (!ids.has(id) || (date && date < cutoff)) delete state.completions[key];
-    }
-    return state;
-  }
-
+  /** Grava só o estado do aparelho (sem as tarefas, que vêm do JSON). */
   function save(state) {
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      const { schema, profiles, completions, stars, security } = state;
+      localStorage.setItem(KEY, JSON.stringify({ schema, profiles, completions, stars, security }));
       return true;
     } catch (err) {
       console.error('[Tarefinhas] Falha ao salvar', err);
       return false;
     }
   }
-
-  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
   /**
    * O dado salvo tem o formato que o app espera? Um JSON válido mas "torto"
@@ -136,7 +287,7 @@ const Store = (() => {
    */
   function isUsable(s) {
     if (!isObject(s) || s.schema !== SCHEMA) return false;
-    if (!Array.isArray(s.profiles) || !isObject(s.completions) || !Array.isArray(s.tasks)) return false;
+    if (!Array.isArray(s.profiles) || !isObject(s.completions)) return false;
     const profilesOk = s.profiles.every((p) => isObject(p)
       && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.level === 'number'
       && isObject(p.secret)
@@ -144,13 +295,10 @@ const Store = (() => {
         || (p.secret.type === 'figures' && Array.isArray(p.secret.value))
         || (p.secret.type === 'none' && p.role === 'child')));
     if (!profilesOk) return false;
-    if (!s.profiles.some((p) => p.role === 'parent') || !s.profiles.some((p) => p.role === 'child')) return false;
-    return s.tasks.every((t) => isObject(t) && typeof t.id === 'string'
-      && (t.type === 'fixed'
-        ? Array.isArray(t.days)
-        : t.type === 'once' && typeof t.start === 'string' && typeof t.end === 'string'));
+    return s.profiles.some((p) => p.role === 'parent') && s.profiles.some((p) => p.role === 'child');
   }
 
+  /** Estado do aparelho + a última versão guardada das tarefas (a nova vem por refreshTasks). */
   function load() {
     let raw = null;
     try {
@@ -159,28 +307,37 @@ const Store = (() => {
       console.error('[Tarefinhas] localStorage indisponível', err);
     }
 
+    let state = null;
     if (raw) {
       try {
-        const state = JSON.parse(raw);
-        if (isUsable(state)) {
+        const parsed = JSON.parse(raw);
+        if (isUsable(parsed)) {
+          state = parsed;
           const sec = state.security;
           state.security = {
             attempts: isObject(sec) && Number.isFinite(sec.attempts) ? sec.attempts : 0,
             lockoutUntil: isObject(sec) && Number.isFinite(sec.lockoutUntil) ? sec.lockoutUntil : 0,
           };
           if (migrate(state)) save(state);
-          return prune(state);
+        } else {
+          console.error('[Tarefinhas] Dados em formato inesperado; guardando cópia');
         }
-        console.error('[Tarefinhas] Dados em formato inesperado; guardando cópia');
       } catch (err) {
         console.error('[Tarefinhas] Dados corrompidos; guardando cópia', err);
       }
       // Nunca descarta dados ilegíveis sem antes guardar uma cópia.
-      try { localStorage.setItem(`${KEY}:backup-${Date.now()}`, raw); } catch (_) { /* sem espaço */ }
+      if (!state) {
+        try { localStorage.setItem(`${KEY}:backup-${Date.now()}`, raw); } catch (_) { /* sem espaço */ }
+      }
+    }
+    if (!state) {
+      state = defaultState();
+      save(state);
     }
 
-    const state = defaultState();
-    save(state);
+    state.tasks = [];
+    state.catalog = { status: 'none', loadedAt: 0, error: null, problems: [], keepIds: [] };
+    loadCachedCatalog(state);
     return state;
   }
 
@@ -219,5 +376,8 @@ const Store = (() => {
     return profile;
   }
 
-  return { load, save, ANIMALS, NAME_MAX, AVATARS, COLORS, validateProfile, updateProfile };
+  return {
+    load, save, parseCatalog, useCatalog, refreshTasks, TASKS_URL,
+    ANIMALS, NAME_MAX, AVATARS, COLORS, validateProfile, updateProfile,
+  };
 })();

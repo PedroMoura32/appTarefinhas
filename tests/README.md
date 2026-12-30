@@ -23,15 +23,16 @@ node tests/run-all.mjs
 | Arquivo | O que cobre |
 | --- | --- |
 | `regressao-geral.mjs` | Caminho principal: perfis, senha errada/certa, marcar e desmarcar, recarregar e continuar marcado, Anna presa no perfil, Laura abrindo a Anna, listas isoladas, área parental só com PIN. **Rode depois de qualquer mudança.** |
-| `regras.mjs` | Regras sem navegador (rápido): fixa/avulsa/atrasada, cadastro de tarefas, edição de perfis, persistência e dados corrompidos. |
-| `pwa.mjs` | Bloco B2: botão voltar do Android, service worker e offline (com servidor local), tela de erro amigável. |
-| `area-tarefas.mjs` | B3-01/B3-02/B6-01: criar, editar, excluir e concluir tarefas atrasadas; aviso da atrasada para a criança. |
+| `regras.mjs` | Regras sem navegador (rápido): fixa/avulsa/atrasada, edição de perfis, persistência e dados corrompidos. |
+| `catalogo.mjs` | B3-05, sem navegador: o `data/tarefas.json` de verdade está válido (IDs únicos no padrão perfil-tarefa), formato do arquivo, itens com erro pulados, junção com as marcações pelo ID, limpeza das órfãs, migração de quem tinha tarefas no localStorage e download que falha. |
+| `pwa.mjs` | Bloco B2: botão voltar do Android, service worker e offline (inclusive as tarefas), `data/tarefas.json` como "rede primeiro", tela de erro amigável. |
+| `area-tarefas.mjs` | B3-05/B6-01: lista do catálogo na área do responsável, concluir atrasada, arquivo mudando entre aberturas (marcação mantida pelo ID), avisos de itens ignorados e arquivo quebrado, primeiro acesso sem baixar as tarefas; aviso da atrasada para a criança. |
 | `area-senhas-perfis.mjs` | B3-03/B3-04: trocar bichinhos e PIN; editar nome, avatar e cor. |
 | `confete.mjs` | B5-02: confete ao marcar, maior no dia completo, nada ao desmarcar/na atrasada, respeita "reduzir movimento". |
 | `v2-estrelas-isabela.mjs` | B5-01/B5-03: estrela do dia e semana; perfil da Isabela (abre e sai com a Laura ou o responsável) e migração de quem já tinha o app. |
 | `acesso-bloqueio.mjs` | B4-02: hierarquia das chaves, trava de 5 erros (inclusive depois de recarregar), bloqueio por inatividade (com o tempo encurtado só no teste), app em segundo plano e dados corrompidos no navegador. |
 
-`lib/harness.mjs` sobe o Chrome e dá os utilitários (`goto`, `card`, `figs`, `digits`, `parentLogin`, `exit`, `back`, `view`, `h1`, `hint`, `toast`, `stored`, `setValue`, `shot`...). `lib/server.mjs` é um servidor local para o que precisa de `http://localhost`. `lib/logic.mjs` carrega as regras no Node.
+`lib/harness.mjs` sobe o Chrome e dá os utilitários (`goto`, `card`, `figs`, `digits`, `parentLogin`, `exit`, `back`, `view`, `h1`, `hint`, `toast`, `stored`, `setValue`, `shot`...). `lib/server.mjs` é o servidor local onde todos os testes de navegador rodam (as tarefas vêm por `fetch`, que não funciona por `file://`); ele entrega o catálogo de teste de `lib/catalogo.mjs` no lugar do `data/tarefas.json`, com avulsas em datas relativas a hoje, e `b.setCatalog(...)` troca o arquivo no meio do teste (`null` = 404). O `withBrowser(fn, { catalogo })` escolhe o catálogo inicial. `lib/logic.mjs` carrega as regras no Node.
 
 ## Escrevendo um teste novo
 
@@ -53,4 +54,5 @@ Dicas que evitam teste falso:
 
 - As telas que não estão à vista continuam no DOM (só ficam com `hidden`). Use os utilitários do harness, que já procuram só na tela visível, ou o seletor `.view:not([hidden])`.
 - A senha é conferida ~180 ms depois do último toque; `figs()` e `digits()` já esperam isso.
+- No Node, `loadWithCatalog(Store)` (de `lib/logic.mjs`) devolve o estado já com o catálogo de teste, como depois do download na abertura.
 - Compare objetos vindos de `lib/logic.mjs` com `eqJSON`, não com `deepStrictEqual` (eles vêm de outro "realm" do Node).

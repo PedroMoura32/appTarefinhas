@@ -1,6 +1,6 @@
 # Kanban: Tarefinhas
 
-Atualizado em: 25/12/2026
+Atualizado em: 30/12/2026
 
 **Regras para o Claude Code**
 
@@ -35,6 +35,16 @@ Atualizado em: 25/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B3-05 · Tarefas administradas pelo data/tarefas.json no GitHub
+- Bloco: B3 · Área do responsável
+- Prioridade: Alta
+- Pronto quando: as tarefas saem de `data/tarefas.json` (por perfil, com IDs fixos no padrão perfil-tarefa), são buscadas a cada abertura do app, o localStorage guarda só o estado do aparelho, as marcações casam pelo ID e o app continua funcionando sem internet
+- Nota: 30/12/2026 — pedido do Pedro: administrar as tarefas editando um arquivo versionado, sem mexer no código. `sampleTasks()` virou `data/tarefas.json` (IDs como `filha8-licao`, `filha5-dentes`); `js/store.js` lê o arquivo com `fetch` (sem cache HTTP, desiste em 6 s), junta com as marcações do aparelho e guarda a última versão boa em `tarefinhas:v1:catalogo` para abrir offline
+- Nota: marcações de IDs que saíram do arquivo são limpas, mas só depois de um catálogo válido chegar (no primeiro acesso offline nada é apagado). Item com erro é pulado sozinho e aparece como aviso na Área do Responsável; arquivo quebrado ou sem nenhuma tarefa válida é ignorado e o app fica com a última versão boa
+- Nota: `sw.js` (v11) trata `data/tarefas.json` como "rede primeiro": mudança só no arquivo chega na próxima abertura sem subir VERSION; sem internet, entrega a cópia guardada. O app também busca de novo ao voltar do segundo plano
+- Nota: consequência — o formulário de criar/editar/excluir tarefa no app (B3-01/B3-02) saiu, porque o que fosse salvo no aparelho seria sobrescrito pelo arquivo. O cartão "Tarefas" virou lista só de leitura (com o ID de cada uma) e as atrasadas ficaram só com "Concluir"; para tirar uma tarefa de vez, apaga-se do arquivo
+- Nota: na primeira abertura da versão nova, as marcações e tarefas antigas do aparelho (IDs aleatórios) são descartadas; estrelas, senhas e perfis ficam. Testes: `tests/catalogo.mjs` (novo) e `area-tarefas.mjs` reescrito; os testes do navegador agora rodam num servidor local com um catálogo de teste (`tests/lib/catalogo.mjs`)
 
 ### B2-05 · Publicar no GitHub Pages e instalar no celular
 - Bloco: B2 · PWA no Android
@@ -136,6 +146,7 @@ Atualizado em: 25/12/2026
 - Nota: 25/12/2026 — mesmo formulário do B3-01, com Tipo "📅 Avulsa (com prazo)" e datas de início e fim (se o início passa do fim, o fim acompanha; fim antes do início é recusado). A lista da área parental marca cada avulsa como Agendada, Atrasada ou Concluída
 - Nota: trocar o tipo ou a filha de uma tarefa já existente apaga as marcações antigas dela (deixariam de fazer sentido); só mudar nome, ícone, dias ou datas mantém
 - Nota: testado no Chrome headless: editar uma fixa para avulsa da Laura com prazo vencido faz ela aparecer como atrasada na lista e no cartão "Tarefas atrasadas"
+- Nota: 30/12/2026 — substituído pelo B3-05: avulsas agora se criam no `data/tarefas.json` com `inicio` e `fim`
 
 ### B3-01 · Criar, editar e excluir tarefas fixas
 - Bloco: B3 · Área do responsável
@@ -144,6 +155,7 @@ Atualizado em: 25/12/2026
 - Nota: 25/12/2026 — cartão "Tarefas" na área parental com abas Anna/Laura, "+ Nova tarefa" e ✏️/🗑️ em cada linha; formulário em tela própria (`view-editor`) com para quem, nome (até 60 letras), ícone (grade de 30), tipo e dias da semana (com atalhos Todos os dias / Seg a Sex / Fim de semana). Regras em `Tasks.validate/save/describe` (`js/tasks.js`)
 - Nota: testado no Chrome headless (tela de celular): salvar sem nome avisa e não sai; tarefa nova aparece na lista da Anna, que não vê nenhum botão de editar; voltar do Android no formulário volta à área parental sem salvar; excluir pede confirmação e persiste após recarregar. Regras também testadas por script em Node
 - Nota: excluir usa o `confirm()` do navegador por enquanto; se ficar feio no Android, vira cartão de ajuste visual
+- Nota: 30/12/2026 — substituído pelo B3-05: o formulário saiu do app e as tarefas passaram a ser editadas no `data/tarefas.json`
 
 ### B6-01 · Aviso de tarefa atrasada fala em "papai ou mamãe"
 - Bloco: B6 · Ajustes visuais

@@ -1,6 +1,8 @@
 /* Servidor estático mínimo para testes que precisam de http://localhost
    (o service worker não funciona com o app aberto por file://).
-   setOnline(false) faz o servidor derrubar as conexões, simulando o celular sem internet. */
+   setOnline(false) faz o servidor derrubar as conexões, simulando o celular sem internet.
+   setRoute('/data/tarefas.json', texto) troca o conteúdo de um caminho (null = 404),
+   para os testes usarem um catálogo de tarefas próprio. */
 
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -13,14 +15,23 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
+  '.json': 'application/json; charset=utf-8',
 };
 
-export async function serve(root = REPO_ROOT) {
+export async function serve(root = REPO_ROOT, routes = {}) {
   let online = true;
+  const overrides = new Map(Object.entries(routes));
   const server = http.createServer(async (req, res) => {
     if (!online) { req.socket.destroy(); return; }
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (path.endsWith('/')) path += 'index.html';
+    if (overrides.has(path)) {
+      const body = overrides.get(path);
+      if (body === null) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'text/plain; charset=utf-8' });
+      res.end(body);
+      return;
+    }
     const file = normalize(join(root, path));
     if (!file.startsWith(normalize(root))) { res.writeHead(403); res.end(); return; }
     try {
@@ -36,6 +47,7 @@ export async function serve(root = REPO_ROOT) {
   return {
     url: `http://localhost:${server.address().port}/`,
     setOnline: (value) => { online = value; },
-    close: () => new Promise((r) => server.close(r)),
+    setRoute: (path, body) => { overrides.set(path, body); },
+    close: () => new Promise((r) => { server.close(r); server.closeAllConnections(); }),
   };
 }

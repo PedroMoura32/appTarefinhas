@@ -1,17 +1,16 @@
-/* Área do responsável: criar, editar e excluir tarefas (B3-01, B3-02) e o aviso
-   da tarefa atrasada para a criança (B6-01). */
+/* Tarefas vindas do data/tarefas.json, no navegador: lista na área do responsável
+   (só leitura), atrasadas (B6-01, RF10), mudança do arquivo entre uma abertura e
+   outra, aviso de itens ignorados e de arquivo quebrado, e primeiro acesso sem
+   conseguir baixar as tarefas. */
 
 import assert from 'node:assert/strict';
 import { withBrowser, SENHAS } from './lib/harness.mjs';
+import { catalogoTeste } from './lib/catalogo.mjs';
 
 const rowCount = (b) => b.ev(`document.querySelectorAll('#manage-tasks .row').length`);
-const rowClick = (b, title, sel) =>
-  b.ev(`[...document.querySelectorAll('#manage-tasks .row')].find(r=>r.textContent.includes(${JSON.stringify(title)})).querySelector(${JSON.stringify(sel)}).click()`);
-const isoOffset = (n) => {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+const titles = (b) => b.ev(`[...document.querySelectorAll('#view-tasks .task-title')].map(e => e.textContent)`);
+const tap = (b, title) => b.ev(`[...document.querySelectorAll('#view-tasks .task')]
+  .find(e => e.textContent.includes(${JSON.stringify(title)})).click()`);
 
 await withBrowser(async (b) => {
   await b.goto();
@@ -23,78 +22,100 @@ await withBrowser(async (b) => {
   assert.equal(await b.ev(`document.querySelectorAll('.task.overdue.done').length`), 0, 'continua atrasada');
   await b.exit();
 
-  // Lista da área parental
+  // Área do responsável: lista do catálogo, sem botões de criar/editar/excluir
   await b.parentLogin();
-  const annaCount = await rowCount(b);
-  assert.ok(annaCount >= 5, 'lista as tarefas da Anna');
+  assert.equal(await rowCount(b), catalogoTeste().tarefas.filha5.length, 'lista as tarefas da Anna do arquivo');
+  assert.match(await b.ev(`document.querySelector('#manage-tasks').textContent`), /data\/tarefas\.json/, 'explica onde editar');
+  assert.ok(await b.ev(`!!document.querySelector('#catalog-when')`), 'mostra quando a lista foi atualizada');
+  assert.equal(await b.ev(`!!document.querySelector('#new-task-btn, #manage-tasks .btn-sq, #catalog-problems, #catalog-error')`), false);
+  assert.ok(await b.ev(`[...document.querySelectorAll('#manage-tasks .task-id')].some(e => e.textContent === 'filha5-dentes')`), 'mostra o id');
+  assert.ok(await b.cleanText(), 'sem "null" na área do responsável');
 
-  // Nova tarefa: validação
-  await b.click('#new-task-btn'); await b.sleep(200);
-  assert.equal(await b.view(), 'view-editor');
-  assert.ok(await b.cleanText(), 'sem "null" no formulário');
-  await b.click('#save-task-btn'); await b.sleep(100);
-  assert.equal(await b.toast(), 'Escreva o nome da tarefa.');
-  assert.equal(await b.view(), 'view-editor');
-  assert.ok(await b.cleanText(), 'sem "null" no formulário');
-
-  // Fixa para a Anna, só no dia da semana de hoje
-  await b.setValue('#task-title', 'Comer uma fruta');
-  await b.click('[aria-label="Ícone 🍎"]'); await b.sleep(50);
-  assert.equal(await b.ev(`document.querySelector('#task-title').value`), 'Comer uma fruta', 'nome mantido ao trocar ícone');
-  await b.clickText('.link-inline', 'Todos os dias');
-  const dow = await b.ev('new Date().getDay()');
-  for (const d of [0, 1, 2, 3, 4, 5, 6]) if (d !== dow) { await b.click(`.chips.days [data-day="${d}"]`); await b.sleep(30); }
-  await b.click('#save-task-btn'); await b.sleep(200);
-  assert.equal(await b.view(), 'view-parent');
-  assert.equal(await b.toast(), 'Tarefa salva.');
-  assert.equal(await rowCount(b), annaCount + 1);
-
-  // A Anna vê a nova e não tem botão de editar
+  // Concluir à força a atrasada (RF10); não existe mais "Remover" (sai pelo arquivo)
+  const overdueCard = `[...document.querySelectorAll('.card')].find(c=>c.textContent.includes('Tarefas atrasadas'))`;
+  assert.match(await b.ev(`${overdueCard}.textContent`), /Devolver o livro/);
+  assert.equal(await b.ev(`!!${overdueCard}.querySelector('.btn.danger')`), false);
+  await b.ev(`${overdueCard}.querySelector('.row .btn.primary').click()`); await b.sleep(150);
+  assert.match(await b.toast(), /marcada como feita/);
+  assert.match(await b.ev(`${overdueCard}.textContent`), /Nenhuma tarefa atrasada/);
   await b.exit();
+
+  // Anna marca duas tarefas
   await b.card('Anna'); await b.figs(SENHAS.anna);
-  assert.ok(await b.ev(`[...document.querySelectorAll('.task-title')].some(e=>e.textContent==='Comer uma fruta')`), 'Anna vê a nova');
-  assert.equal(await b.ev(`!!document.querySelector('#view-tasks .btn-sq, #view-tasks #new-task-btn')`), false);
+  await tap(b, 'Escovar os dentes'); await b.sleep(100);
+  await tap(b, 'Arrumar a cama'); await b.sleep(100);
+  assert.equal(await b.ev(`document.querySelectorAll('#view-tasks .task.done').length`), 2);
+  assert.equal('tasks' in (await b.stored()), false, 'tarefas não vão para o localStorage');
   await b.exit(); await b.figs(SENHAS.laura);
 
-  // Editar: vira avulsa da Laura com prazo vencido
-  await b.parentLogin();
-  await rowClick(b, 'Comer uma fruta', '.btn'); await b.sleep(200);
-  assert.equal(await b.h1(), 'Editar tarefa');
-  await b.click('#type-once'); await b.sleep(100);
-  await b.clickText('#view-editor .chip', 'Laura'); await b.sleep(50);
-  await b.setValue('#task-start', isoOffset(-1)); await b.sleep(50);
-  await b.setValue('#task-end', isoOffset(-3)); await b.sleep(50);
-  await b.click('#save-task-btn'); await b.sleep(100);
-  assert.equal(await b.toast(), 'A data de fim não pode ser antes do início.');
-  await b.setValue('#task-start', isoOffset(-3)); await b.sleep(50);
-  await b.setValue('#task-end', isoOffset(-1)); await b.sleep(50);
-  await b.click('#save-task-btn'); await b.sleep(200);
-  assert.ok(await b.ev(`document.querySelector('#manage-tasks .chip.is-on').textContent.includes('Laura')`), 'mostra a filha da tarefa salva');
-  assert.match(await b.ev(`[...document.querySelectorAll('#manage-tasks .row')].find(r=>r.textContent.includes('Comer uma fruta')).textContent`), /Atrasada/);
-  assert.ok(await b.ev(`[...document.querySelectorAll('.card')].find(c=>c.textContent.includes('Tarefas atrasadas')).textContent.includes('Comer uma fruta')`));
-
-  // Concluir à força a atrasada (RF10)
-  await b.ev(`[...document.querySelectorAll('.card')].find(c=>c.textContent.includes('Tarefas atrasadas')).querySelector('.row .btn.primary').click()`);
-  await b.sleep(150);
-  assert.match(await b.toast(), /marcada como feita/);
-
-  // Voltar no formulário não salva
-  await b.click('#new-task-btn'); await b.sleep(150);
-  await b.setValue('#task-title', 'Nao salvar');
-  await b.back();
-  assert.equal(await b.view(), 'view-parent');
-  assert.equal((await b.stored()).tasks.some((t) => t.title === 'Nao salvar'), false);
-
-  // Excluir
-  await b.ev('window.confirm = () => true');
-  await b.clickText('#manage-tasks .chip', 'Laura'); await b.sleep(100);
-  const before = await rowCount(b);
-  await rowClick(b, 'Comer uma fruta', '.btn.danger'); await b.sleep(200);
-  assert.equal(await rowCount(b), before - 1);
+  // O arquivo muda no GitHub: título editado, "cama" sai, tarefa nova entra
+  const novo = catalogoTeste();
+  novo.tarefas.filha5 = novo.tarefas.filha5.filter((t) => t.id !== 'filha5-cama');
+  novo.tarefas.filha5[0].titulo = 'Escovar os dentinhos';
+  novo.tarefas.filha5.push({ id: 'filha5-fruta', icone: '🍎', titulo: 'Comer uma fruta' });
+  b.setCatalog(novo);
   await b.reload();
-  assert.equal((await b.stored()).tasks.some((t) => t.title === 'Comer uma fruta'), false, 'exclusão persistida');
+  await b.card('Anna'); await b.figs(SENHAS.anna);
+  const t1 = await titles(b);
+  assert.ok(t1.includes('Escovar os dentinhos') && t1.includes('Comer uma fruta'), 'abre com a lista nova');
+  assert.equal(t1.includes('Arrumar a cama'), false, 'tarefa tirada do arquivo some');
+  assert.equal(await b.ev(`[...document.querySelectorAll('#view-tasks .task.done')].map(e=>e.textContent).join()`).then((s) => s.includes('dentinhos')), true,
+    'marcação continua (mesmo id)');
+  assert.equal(Object.keys((await b.stored()).completions).some((k) => k.startsWith('filha5-cama')), false, 'marcação órfã limpa');
+  await b.exit(); await b.figs(SENHAS.laura);
+
+  // Voltar para o app (sem recarregar) também busca o arquivo de novo
+  novo.tarefas.filha5.push({ id: 'filha5-agua', icone: '💧', titulo: 'Beber água' });
+  b.setCatalog(novo);
+  await b.ev(`document.dispatchEvent(new Event('visibilitychange'))`); await b.sleep(500);
+  await b.card('Anna'); await b.figs(SENHAS.anna);
+  assert.ok((await titles(b)).includes('Beber água'), 'atualiza ao voltar para o app');
+  await b.exit(); await b.figs(SENHAS.laura);
+
+  // Itens com erro no arquivo: os outros continuam e o responsável vê o aviso
+  novo.tarefas.filha5.push({ id: 'filha5-ruim', titulo: 'Dia errado', dias: ['segunda'] });
+  novo.tarefas.filha8.push({ id: 'filha5-dentes', titulo: 'ID repetido' });
+  b.setCatalog(novo);
+  await b.reload();
+  await b.parentLogin();
+  const problems = await b.ev(`document.querySelector('#catalog-problems')?.textContent || ''`);
+  assert.match(problems, /2 itens do arquivo foram ignorados/);
+  assert.match(problems, /filha5-ruim/);
+  assert.match(problems, /repetido/);
+  await b.exit();
+
+  // Arquivo quebrado: continua com a última versão boa e avisa
+  b.setCatalog('{ "tarefas": { "filha5": [ ');
+  await b.reload();
+  await b.card('Anna'); await b.figs(SENHAS.anna);
+  assert.ok((await titles(b)).includes('Beber água'), 'arquivo quebrado não apaga a lista');
+  await b.exit(); await b.figs(SENHAS.laura);
+  await b.parentLogin();
+  assert.match(await b.ev(`document.querySelector('#catalog-error')?.textContent || ''`), /JSON válido/);
+  await b.exit();
 
   assert.deepEqual(b.consoleErrors, [], 'sem erros no console');
 });
+
+// Primeiro acesso sem conseguir baixar as tarefas: o app abre e explica
+await withBrowser(async (b) => {
+  await b.goto();
+  assert.equal(await b.view(), 'view-home');
+  await b.card('Laura'); await b.figs(SENHAS.laura);
+  assert.equal(await b.view(), 'view-tasks');
+  assert.match(await b.ev(`document.querySelector('#no-catalog')?.textContent || ''`), /Conecte à internet/);
+  assert.ok(await b.cleanText());
+  await b.exit();
+  await b.parentLogin();
+  assert.match(await b.ev(`document.querySelector('#catalog-error')?.textContent || ''`), /Ainda não consegui baixar/);
+  assert.equal(await b.ev(`!!document.getElementById('error-fallback')`), false, 'sem tela de erro');
+
+  // A internet voltou: na próxima abertura as tarefas aparecem
+  b.setCatalog(catalogoTeste());
+  await b.reload();
+  await b.card('Laura'); await b.figs(SENHAS.laura);
+  assert.ok((await titles(b)).includes('Ler 15 minutos'));
+  assert.deepEqual(b.consoleErrors, [], 'sem erros no console');
+}, { catalogo: null });
 
 console.log('OK — area-tarefas');

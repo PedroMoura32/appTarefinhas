@@ -36,10 +36,6 @@ const Util = (() => {
     return parseISO(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   }
 
-  function uid() {
-    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  }
-
   /**
    * Cria um elemento. Props: class, text, style, on<Evento>, demais viram atributos.
    * Filhos: strings viram texto (nunca HTML); null/false são ignorados.
@@ -69,5 +65,5 @@ const Util = (() => {
     node.replaceChildren(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
   }
 
-  return { todayISO, parseISO, addDays, weekday, formatLong, formatShort, uid, el, fill };
+  return { todayISO, parseISO, addDays, weekday, formatLong, formatShort, el, fill };
 })();

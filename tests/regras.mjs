@@ -1,13 +1,14 @@
-/* Regras sem navegador (rápido): tarefas fixas/avulsas/atrasadas, cadastro de
-   tarefas, edição de perfis e persistência. Roda direto no Node. */
+/* Regras sem navegador (rápido): tarefas fixas/avulsas/atrasadas, edição de perfis
+   e persistência. Roda direto no Node. O catálogo de tarefas (data/tarefas.json)
+   tem seus próprios testes em catalogo.mjs. */
 
 import assert from 'node:assert/strict';
-import { loadLogic, eqJSON } from './lib/logic.mjs';
+import { loadLogic, loadWithCatalog, eqJSON } from './lib/logic.mjs';
 
 // ---------- Tarefas: fixa, avulsa, atrasada (RF07 a RF10) ----------
 {
   const { Util, Store, Tasks } = loadLogic();
-  const s = Store.load();
+  const s = loadWithCatalog(Store);
   const t = Util.todayISO();
   const laura = Tasks.forProfile(s, 'filha8', t);
 
@@ -31,44 +32,13 @@ import { loadLogic, eqJSON } from './lib/logic.mjs';
   assert.ok(!Tasks.forProfile(s, 'filha8', t).some((i) => i.status === 'overdue'), 'responsável conclui atrasada');
 }
 
-// ---------- Cadastro de tarefas (B3-01, B3-02) ----------
+// ---------- Resumo dos dias na área do responsável ----------
 {
-  const { Util, Store, Tasks } = loadLogic();
-  const s = Store.load();
-  const t = Util.todayISO();
-
-  assert.equal(Tasks.validate({ title: ' ', icon: '⭐', type: 'fixed', days: [1] }), 'Escreva o nome da tarefa.');
-  assert.equal(Tasks.validate({ title: 'x', icon: '⭐', type: 'fixed', days: [] }), 'Escolha pelo menos um dia da semana.');
-  assert.equal(Tasks.validate({ title: 'x', icon: '⭐', type: 'once', start: '2026-12-10', end: '2026-12-09' }),
-    'A data de fim não pode ser antes do início.');
-  assert.match(Tasks.validate({ title: 'x'.repeat(61), icon: '⭐', type: 'fixed', days: [1] }), /^O nome/);
-  assert.equal(Tasks.validate({ title: 'Ok', icon: '⭐', type: 'once', start: t, end: t }), null);
-
+  const { Tasks } = loadLogic();
   assert.equal(Tasks.describe({ type: 'fixed', days: [5, 1, 2, 3, 4] }), 'Seg a Sex');
   assert.equal(Tasks.describe({ type: 'fixed', days: [0, 3, 1] }), 'Seg, Qua, Dom');
   assert.equal(Tasks.describe({ type: 'fixed', days: [6, 0] }), 'Fim de semana');
   assert.equal(Tasks.describe({ type: 'fixed', days: [0, 1, 2, 3, 4, 5, 6] }), 'Todos os dias');
-
-  const n = s.tasks.length;
-  const a = Tasks.save(s, { id: null, profileId: 'filha5', type: 'fixed', icon: '🍎', title: '  Comer fruta ', days: [0, 1, 2, 3, 4, 5, 6] });
-  assert.equal(s.tasks.length, n + 1, 'criou');
-  assert.equal(a.title, 'Comer fruta', 'tira espaços');
-  eqJSON(a.days, [1, 2, 3, 4, 5, 6, 0], 'dias em ordem de segunda a domingo');
-  assert.equal('start' in a, false, 'fixa não guarda datas');
-
-  Tasks.toggle(s, a, t);
-  const b = Tasks.save(s, { ...a, type: 'once', start: t, end: Util.addDays(t, 2) });
-  assert.equal(s.tasks.length, n + 1, 'editar não duplica');
-  assert.equal('days' in b, false, 'avulsa não guarda dias');
-  assert.ok(!Object.keys(s.completions).some((k) => k.startsWith(a.id)), 'mudar de tipo limpa marcações');
-
-  Tasks.toggle(s, b, t);
-  Tasks.save(s, { ...b, title: 'Comer 2 frutas' });
-  assert.equal(Tasks.statusFor(s, s.tasks.find((x) => x.id === a.id), t), 'done', 'mudar só o nome mantém marcação');
-
-  Tasks.remove(s, a.id);
-  assert.equal(s.tasks.length, n, 'excluiu');
-  assert.ok(!Object.keys(s.completions).some((k) => k.startsWith(a.id)), 'excluir apaga marcações');
 }
 
 // ---------- Perfis (B3-04) ----------
@@ -94,11 +64,12 @@ import { loadLogic, eqJSON } from './lib/logic.mjs';
 // ---------- Persistência (RNF09) ----------
 {
   const { Util, Store, Tasks, storage, logged } = loadLogic();
-  const s = Store.load();
+  const s = loadWithCatalog(Store);
   const task = s.tasks.find((t) => t.profileId === 'filha5');
   Tasks.toggle(s, task, Util.todayISO());
   Store.save(s);
-  const again = Store.load();
+  assert.equal('tasks' in JSON.parse(storage['tarefinhas:v1']), false, 'tarefas não vão para o blob do localStorage');
+  const again = Store.load(); // sem internet: usa a cópia guardada do catálogo
   assert.equal(Tasks.statusFor(again, again.tasks.find((t) => t.id === task.id), Util.todayISO()), 'done', 'marcação sobrevive');
 
   // Dados ilegíveis: guarda cópia antes de recomeçar com o padrão
@@ -114,10 +85,10 @@ import { loadLogic, eqJSON } from './lib/logic.mjs';
   const tortos = [
     '{}', '[]', '42', '"texto"', 'null',
     '{"schema":1}',
-    '{"schema":1,"profiles":{},"tasks":[],"completions":{}}',
-    '{"schema":1,"profiles":[],"tasks":[],"completions":{}}',
-    '{"schema":1,"profiles":[{"id":"x","name":"X","level":1,"role":"child","secret":{"type":"pin","value":"1"}}],"tasks":[],"completions":{}}',
-    '{"schema":1,"profiles":[{"id":"p","name":"P","level":3,"role":"parent","secret":{"type":"pin","value":"1"}},{"id":"c","name":"C","level":1,"role":"child","secret":{"type":"figures","value":"🐶"}}],"tasks":[],"completions":{}}',
+    '{"schema":1,"profiles":{},"completions":{}}',
+    '{"schema":1,"profiles":[],"completions":{}}',
+    '{"schema":1,"profiles":[{"id":"x","name":"X","level":1,"role":"child","secret":{"type":"pin","value":"1"}}],"completions":{}}',
+    '{"schema":1,"profiles":[{"id":"p","name":"P","level":3,"role":"parent","secret":{"type":"pin","value":"1"}},{"id":"c","name":"C","level":1,"role":"child","secret":{"type":"figures","value":"🐶"}}],"completions":{}}',
   ];
   for (const raw of tortos) {
     const { Store, storage } = loadLogic();
@@ -142,7 +113,7 @@ import { loadLogic, eqJSON } from './lib/logic.mjs';
 // ---------- Estrela do dia (B5-01) ----------
 {
   const { Util, Store, Tasks } = loadLogic();
-  const s = Store.load();
+  const s = loadWithCatalog(Store);
   const t = Util.todayISO();
   const anna = () => Tasks.forProfile(s, 'filha5', t).filter((i) => i.status !== 'overdue');
 
@@ -183,9 +154,9 @@ import { loadLogic, eqJSON } from './lib/logic.mjs';
 {
   // Dados salvos por uma versão anterior (sem Isabela e sem estrelas)
   const { Store, storage } = loadLogic();
-  const old = Store.load();
+  const old = JSON.parse(JSON.stringify(Store.load()));
+  delete old.catalog;
   old.profiles = old.profiles.filter((p) => p.id !== 'filha3');
-  old.tasks = old.tasks.filter((t) => t.profileId !== 'filha3');
   delete old.stars;
   old.profiles[0].name = 'Aninha';
   storage['tarefinhas:v1'] = JSON.stringify(old);
@@ -194,7 +165,6 @@ import { loadLogic, eqJSON } from './lib/logic.mjs';
   eqJSON(migrated.profiles.map((p) => p.id), ['filha5', 'filha8', 'filha3', 'pais'], 'Isabela entra antes do responsável');
   assert.equal(migrated.profiles[0].name, 'Aninha', 'migração não mexe no que já existia');
   eqJSON(migrated.stars, {}, 'estrelas passam a existir');
-  assert.equal(migrated.tasks.some((t) => t.profileId === 'filha3'), false, 'não inventa tarefas na migração');
   assert.ok(JSON.parse(storage['tarefinhas:v1']).profiles.some((p) => p.id === 'filha3'), 'migração foi salva');
 }
 
