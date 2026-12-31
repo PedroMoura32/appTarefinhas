@@ -20,7 +20,7 @@ const config = readFileSync(join(REPO_ROOT, 'js/firebase-config.js'), 'utf8');
 assert.match(config, /projectId: 'tarefinhas-7f191'/, 'config web do projeto no código');
 assert.doesNotMatch(config, /private_key|BEGIN PRIVATE KEY|client_email/, 'nada de chave de conta de serviço');
 const sw = readFileSync(join(REPO_ROOT, 'sw.js'), 'utf8');
-for (const f of ['js/cloud.js', 'js/firebase-config.js', 'vendor/firebase/firebase-app-compat.js', 'vendor/firebase/firebase-auth-compat.js']) {
+for (const f of ['js/cloud.js', 'js/firebase-config.js', 'vendor/firebase/firebase-app-compat.js', 'vendor/firebase/firebase-auth-compat.js', 'vendor/firebase/firebase-firestore-compat.js']) {
   assert.ok(sw.includes(`'${f}'`), `${f} no PRECACHE (abre sem internet)`);
 }
 const gitignore = readFileSync(join(REPO_ROOT, '.gitignore'), 'utf8');

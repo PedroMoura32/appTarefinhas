@@ -16,6 +16,8 @@ Para instalar no Android, publique em HTTPS (ex.: GitHub Pages), abra no Chrome 
 
 ## Editar as tarefas
 
+> **Desde a v23 (B7-02) as tarefas vêm da nuvem**, da coleção `tarefas` do Firestore, e não mais deste arquivo. Na primeira abertura logada, o app importou o `data/tarefas.json` uma única vez (marca `meta/importacao`). Mudanças no arquivo **não entram mais** no app. Até o formulário voltar (B7-04), crie ou mude tarefas no console do Firebase, em Firestore → Dados → `tarefas`. Cada documento tem como ID o id da tarefa (ex.: `filhaLaura-licao`) e os campos `perfil`, `tipo` (`fixa` ou `avulsa`), `icone`, `titulo`, `dias` (fixa) ou `inicio`/`fim` (avulsa), `periodo` e `ordem` (posição na lista). A validação e os avisos na área do responsável são os mesmos descritos abaixo. O arquivo sai de vez no B7-06.
+
 As tarefas ficam em [`data/tarefas.json`](data/tarefas.json), separadas por perfil. Para criar, mudar ou tirar uma tarefa, edite esse arquivo (pelo próprio site do GitHub, no lápis ✏️, ou no computador) e faça o commit. Não precisa mexer no código nem subir `VERSION` no `sw.js`: o app busca o arquivo de novo toda vez que é aberto (e ao voltar do segundo plano). No celular, a mudança aparece na próxima abertura com internet; o GitHub Pages pode levar alguns minutos para publicar.
 
 ```json
@@ -72,7 +74,8 @@ Desde a v21 o app usa o Firebase (projeto `tarefinhas-7f191`) para o login. Por 
 - **Cada aparelho entra uma vez** e fica logado, mesmo fechando o app ou sem internet. As crianças nunca veem o login. Na área do responsável, o cartão "Conta da família" mostra o e-mail conectado e tem o botão "Sair da conta".
 - **A config web** está em `js/firebase-config.js`. Ela não é segredo. Chave de conta de serviço, `.env` e afins **nunca** entram no Git (`.gitignore`).
 - **O SDK** (versão compat 13.5.1) fica em `vendor/firebase/` e é guardado pelo service worker, para abrir sem internet.
-- **O Firestore** foi criado em São Paulo, em modo de produção (tudo bloqueado até as regras da conta da família entrarem).
+- **O Firestore** fica em São Paulo. As regras (cópia em `firestore.rules`) só deixam a conta da família (pelo UID) ler e gravar; qualquer outro acesso é negado.
+- **Tarefas em tempo real** (v23): o app escuta a coleção `tarefas`. Uma mudança no console aparece em segundos em todos os aparelhos abertos. Sem conexão, o app usa a última lista guardada.
 
 ## Minijogo da Isabela
 

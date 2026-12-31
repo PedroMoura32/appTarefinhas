@@ -79,7 +79,7 @@ await withBrowser(async (b) => {
   await b.reload();
   await b.parentLogin();
   const problems = await b.ev(`document.querySelector('#catalog-problems')?.textContent || ''`);
-  assert.match(problems, /2 itens do arquivo foram ignorados/);
+  assert.match(problems, /2 itens da lista foram ignorados/);
   assert.match(problems, /filhaAnna-ruim/);
   assert.match(problems, /repetido/);
   await b.exit();

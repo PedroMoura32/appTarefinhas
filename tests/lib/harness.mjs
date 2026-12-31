@@ -40,6 +40,7 @@ const FAKE_FIREBASE = readFileSync(join(dirname(fileURLToPath(import.meta.url)),
 const FIREBASE_ROUTES = {
   '/vendor/firebase/firebase-app-compat.js': FAKE_FIREBASE,
   '/vendor/firebase/firebase-auth-compat.js': '/* fake: tudo está em firebase-app-compat.js */',
+  '/vendor/firebase/firebase-firestore-compat.js': '/* fake: tudo está em firebase-app-compat.js */',
 };
 
 // Windows: caminho padrão do Chrome. Ajuste com a variável CHROME_PATH se o seu for outro.
@@ -73,7 +74,8 @@ async function getWsUrl(port) {
 /**
  * Sobe um Chrome headless, conecta via CDP e chama fn(b) com os utilitários abaixo.
  * opts: { width, height, mobile, shotsDir, catalogo (objeto/texto; null = 404),
- *         realFirebase (true = SDK de verdade em vendor/; padrão: lib/fake-firebase.js) }
+ *         realFirebase (true = SDK de verdade em vendor/; padrão: lib/fake-firebase.js),
+ *         firestore (true = liga o Firestore de mentira; sem ele as tarefas vêm do data/tarefas.json) }
  */
 export async function withBrowser(fn, opts = {}) {
   const port = 9500 + Math.floor(Math.random() * 400);
@@ -83,7 +85,10 @@ export async function withBrowser(fn, opts = {}) {
   const shotsDir = opts.shotsDir || join(REPO_ROOT, 'tests', '.shots');
   const profileDir = mkdtempSync(join(tmpdir(), 'tarefinhas-test-'));
   const toText = (c) => (c === null ? null : typeof c === 'string' ? c : catalogoTexto(c));
-  const server = await serve(undefined, { ...(opts.realFirebase ? {} : FIREBASE_ROUTES), [CATALOG_PATH]: toText('catalogo' in opts ? opts.catalogo : undefined) });
+  const fakeRoutes = opts.firestore
+    ? { ...FIREBASE_ROUTES, '/vendor/firebase/firebase-app-compat.js': 'window.__FAKE_FIRESTORE__ = true;\n' + FAKE_FIREBASE }
+    : FIREBASE_ROUTES;
+  const server = await serve(undefined, { ...(opts.realFirebase ? {} : fakeRoutes), [CATALOG_PATH]: toText('catalogo' in opts ? opts.catalogo : undefined) });
 
   const chrome = spawn(CHROME_PATH, [
     '--headless=new', `--remote-debugging-port=${port}`, '--no-first-run', '--disable-gpu',

@@ -212,6 +212,8 @@
   });
 
   Cloud.onChange(() => {
+    if (Cloud.hasTasks()) startCloudTasks();
+    else stopCloudTasks();
     if (Cloud.needsLogin()) {
       if (currentView !== 'login') goHome(); // saiu da conta: volta para o login
     } else if (currentView === 'login') {
@@ -1108,12 +1110,14 @@
       ? new Date(c.loadedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
       : null;
     return el('div', { class: 'catalog-info' },
-      el('p', { class: 'help' }, 'As tarefas vêm do arquivo data/tarefas.json do GitHub. Para criar, mudar ou tirar uma tarefa, edite esse arquivo (veja o README).'),
+      c.source === 'firestore'
+        ? el('p', { class: 'help', id: 'catalog-source' }, 'As tarefas vêm da nuvem (Firestore) e atualizam sozinhas em todos os aparelhos. Por enquanto, para criar, mudar ou tirar uma tarefa, use a coleção "tarefas" no console do Firebase (veja o README).')
+        : el('p', { class: 'help', id: 'catalog-source' }, 'As tarefas vêm do arquivo data/tarefas.json do GitHub. Para criar, mudar ou tirar uma tarefa, edite esse arquivo (veja o README).'),
       when ? el('p', { class: 'muted small', id: 'catalog-when' }, `Lista atualizada em ${when}`) : null,
       c.error ? el('p', { class: 'notice warn', id: 'catalog-error' }, `⚠️ ${c.error}`) : null,
       c.problems.length
         ? el('div', { class: 'notice warn', id: 'catalog-problems' },
-          el('p', {}, `⚠️ ${c.problems.length === 1 ? '1 item do arquivo foi ignorado' : `${c.problems.length} itens do arquivo foram ignorados`}:`),
+          el('p', {}, `⚠️ ${c.problems.length === 1 ? '1 item da lista foi ignorado' : `${c.problems.length} itens da lista foram ignorados`}:`),
           el('ul', {}, c.problems.map((p) => el('li', {}, p))))
         : null);
   }
@@ -1264,12 +1268,51 @@
 
   /** Busca o catálogo e, se mudou, redesenha a tela que mostra tarefas. */
   function refreshTasks() {
-    return Store.refreshTasks(state).then((changed) => {
-      if (changed) persist(); // grava as marcações já sem as de tarefas que saíram do arquivo
-      if (drag) return; // não redesenha a lista no meio de um arrasto
-      if (currentView === 'tasks' && session.current) renderTasks();
-      else if (currentView === 'parent') renderParent();
-    }).catch((err) => console.warn('[Tarefinhas] Falha ao atualizar as tarefas', err));
+    return Store.refreshTasks(state).then(afterCatalog)
+      .catch((err) => console.warn('[Tarefinhas] Falha ao atualizar as tarefas', err));
+  }
+
+  /** Depois de ler uma lista de tarefas (arquivo ou nuvem): grava e redesenha o que estiver na tela. */
+  function afterCatalog(changed) {
+    if (changed) persist(); // grava as marcações já sem as de tarefas que saíram da lista
+    if (drag) return; // não redesenha a lista no meio de um arrasto
+    if (currentView === 'tasks' && session.current) renderTasks();
+    else if (currentView === 'parent') renderParent();
+  }
+
+  // ---------- Tarefas em tempo real do Firestore (B7-02) ----------
+
+  let stopTasksWatch = null;
+  let importing = false;
+
+  function startCloudTasks() {
+    if (stopTasksWatch || !Cloud.hasTasks()) return;
+    stopTasksWatch = Cloud.watchTasks((docs, meta) => {
+      if (!docs.length) {
+        if (!meta.fromCache) importTasksFromFile(); // nuvem vazia: traz o data/tarefas.json, uma vez só
+        return;
+      }
+      afterCatalog(Store.useCatalog(state, Store.catalogFromDocs(docs), Date.now(), 'firestore'));
+    }, (err) => {
+      console.warn('[Tarefinhas] Não consegui ler as tarefas da nuvem; seguindo com a última lista.', err);
+      stopTasksWatch = null;
+    });
+  }
+
+  function stopCloudTasks() {
+    if (stopTasksWatch) stopTasksWatch();
+    stopTasksWatch = null;
+  }
+
+  function importTasksFromFile() {
+    if (importing) return;
+    importing = true;
+    fetch(Store.TASKS_URL, { cache: 'no-store' })
+      .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.text(); })
+      .then((text) => Cloud.importTasksOnce(Store.docsFromCatalog(text), Store.TASKS_URL))
+      .then((done) => { if (done) console.info('[Tarefinhas] Tarefas do data/tarefas.json importadas para a nuvem.'); })
+      .catch((err) => console.warn('[Tarefinhas] Importação das tarefas para a nuvem falhou; tento na próxima abertura.', err))
+      .finally(() => { importing = false; });
   }
 
   // ---------- Início ----------

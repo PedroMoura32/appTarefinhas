@@ -25,11 +25,6 @@ Atualizado em: 31/12/2026
 
 ## Backlog
 
-### B7-02 · Tarefas vindas do Firestore
-- Bloco: B7 · Nuvem (Firebase)
-- Prioridade: Alta
-- Pronto quando: as tarefas vêm de uma coleção do Firestore, um documento por tarefa com os mesmos campos (perfil, tipo, icone, titulo, dias, inicio/fim, periodo) e os mesmos IDs (ex.: filhaLaura-licao); o app lê em tempo real (mudança no banco aparece sem reabrir); o data/tarefas.json atual foi importado uma única vez; testes passando
-
 ### B7-03 · Marcações e estrelas sincronizadas
 - Bloco: B7 · Nuvem (Firebase)
 - Prioridade: Alta
@@ -61,6 +56,13 @@ Atualizado em: 31/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B7-02 · Tarefas vindas do Firestore
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Alta
+- Pronto quando: as tarefas vêm de uma coleção do Firestore, um documento por tarefa com os mesmos campos (perfil, tipo, icone, titulo, dias, inicio/fim, periodo) e os mesmos IDs (ex.: filhaLaura-licao); o app lê em tempo real (mudança no banco aparece sem reabrir); o data/tarefas.json atual foi importado uma única vez; testes passando
+- Nota: 31/12/2026 — coleção `tarefas`, um documento por tarefa (id do documento = id da tarefa), campos perfil, tipo (fixa/avulsa), icone, titulo, dias ou inicio/fim, periodo, mais `ordem` (posição no arquivo, para manter a sequência da lista). `Store.catalogFromDocs` converte os documentos para o formato do JSON e reaproveita a mesma validação e o cache offline; leitura em tempo real com `onSnapshot` (`js/cloud.js`); depois da primeira lista da nuvem o app não lê mais o data/tarefas.json
+- Nota: importação única feita pelo primeiro aparelho logado que abrir a v23, em um lote com a marca `meta/importacao`; se a marca existe, não importa de novo (apagar tarefas na nuvem não as traz de volta). Regras do Firestore publicadas no console já liberando só o UID da conta da família (cópia em `firestore.rules`); acesso sem login conferido: PERMISSION_DENIED. SDK do Firestore compat 13.5.1 em `vendor/firebase/` (PRECACHE). Testes: `tests/nuvem-tarefas.mjs` com Firestore de mentira. Publicado como v23
 
 ### B7-01 · Fundação Firebase: projeto, SDK e login da família
 - Bloco: B7 · Nuvem (Firebase)

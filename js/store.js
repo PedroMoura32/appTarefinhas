@@ -9,6 +9,12 @@
  *   As tarefas em si NÃO ficam nesse blob.
  *
  * As marcações são casadas com as tarefas pelo id fixo de cada tarefa do JSON.
+ *
+ * B7-02: com a conta da família logada, as tarefas passam a vir da coleção "tarefas" do
+ * Firestore (um documento por tarefa, id do documento = id da tarefa). Os documentos são
+ * convertidos para o mesmo formato do JSON (catalogFromDocs) e passam pela MESMA leitura
+ * e validação; a última lista boa continua guardada no aparelho para abrir offline.
+ * Depois que a nuvem entregou a lista uma vez, o data/tarefas.json não é mais lido.
  */
 const Store = (() => {
   'use strict';
@@ -201,6 +207,64 @@ const Store = (() => {
     return { tasks, problems, keepIds: [...keepIds] };
   }
 
+  // ---------- Firestore <-> formato do data/tarefas.json (B7-02) ----------
+
+  const TASK_FIELDS = ['icone', 'titulo', 'dias', 'inicio', 'fim', 'periodo'];
+
+  /**
+   * Documentos para a coleção "tarefas" a partir do texto do data/tarefas.json (importação).
+   * Cada um: { id, perfil, tipo: 'fixa' | 'avulsa', ordem, icone, titulo, dias | inicio/fim, periodo }.
+   * ordem = posição na lista do arquivo, para a nuvem manter a mesma sequência.
+   */
+  function docsFromCatalog(text) {
+    const data = JSON.parse(text);
+    if (!isObject(data) || !isObject(data.tarefas)) throw new Error('falta o bloco "tarefas" no arquivo');
+    const docs = [];
+    for (const [perfil, list] of Object.entries(data.tarefas)) {
+      if (!Array.isArray(list)) continue;
+      list.forEach((raw, ordem) => {
+        if (!isObject(raw) || typeof raw.id !== 'string' || !ID_PATTERN.test(raw.id.trim())) return;
+        const doc = { id: raw.id.trim(), perfil, tipo: ('inicio' in raw || 'fim' in raw) ? 'avulsa' : 'fixa', ordem };
+        for (const f of TASK_FIELDS) if (raw[f] !== undefined) doc[f] = raw[f];
+        docs.push(doc);
+      });
+    }
+    return docs;
+  }
+
+  /** Texto no formato do data/tarefas.json a partir dos documentos lidos do Firestore. */
+  function catalogFromDocs(docs) {
+    const byProfile = {};
+    const sorted = [...docs].sort((a, b) => {
+      const oa = typeof a.ordem === 'number' ? a.ordem : Infinity;
+      const ob = typeof b.ordem === 'number' ? b.ordem : Infinity;
+      return oa - ob || String(a.id).localeCompare(String(b.id));
+    });
+    for (const doc of sorted) {
+      const perfil = typeof doc.perfil === 'string' && doc.perfil.trim() ? doc.perfil.trim() : '(sem "perfil")';
+      const raw = { id: doc.id };
+      for (const f of ['icone', 'titulo', 'periodo']) if (doc[f] !== undefined) raw[f] = doc[f];
+      if (doc.tipo === 'avulsa') {
+        raw.inicio = doc.inicio === undefined ? null : doc.inicio; // sem data vira aviso, não "fixa"
+        if (doc.fim !== undefined) raw.fim = doc.fim;
+      } else if (doc.tipo === 'fixa') {
+        if (doc.dias !== undefined) raw.dias = doc.dias;
+      } else {
+        for (const f of ['dias', 'inicio', 'fim']) if (doc[f] !== undefined) raw[f] = doc[f];
+      }
+      (byProfile[perfil] = byProfile[perfil] || []).push(raw);
+    }
+    return JSON.stringify({ tarefas: byProfile });
+  }
+
+  /** De onde veio a última lista boa guardada no aparelho: 'firestore', 'arquivo' ou null. */
+  function catalogSource() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(CATALOG_KEY));
+      return isObject(cached) ? (cached.source || 'arquivo') : null;
+    } catch (_) { return null; }
+  }
+
   /** Apaga marcações antigas e, se o catálogo já foi lido, as de tarefas que saíram do arquivo. */
   function prune(state) {
     const cutoff = Util.addDays(Util.todayISO(), -KEEP_HISTORY_DAYS);
@@ -221,10 +285,10 @@ const Store = (() => {
   }
 
   /** Coloca um catálogo já lido no estado e limpa as marcações órfãs. */
-  function applyCatalog(state, parsed, status, loadedAt) {
+  function applyCatalog(state, parsed, status, loadedAt, source = 'arquivo') {
     state.tasks = parsed.tasks;
     state.catalog = {
-      status, loadedAt, error: null, problems: parsed.problems, keepIds: parsed.keepIds,
+      status, loadedAt, error: null, problems: parsed.problems, keepIds: parsed.keepIds, source,
     };
     prune(state);
   }
@@ -234,17 +298,18 @@ const Store = (() => {
    * do app e fica guardado para uso offline. Se não, mantém o que já havia.
    * Devolve true se as tarefas mudaram.
    */
-  function useCatalog(state, text, loadedAt = Date.now()) {
+  function useCatalog(state, text, loadedAt = Date.now(), source = 'arquivo') {
     const parsed = parseCatalog(text, state.profiles);
     if (parsed.error) {
-      console.warn('[Tarefinhas] data/tarefas.json ignorado:', parsed.error);
-      state.catalog.error = `Não deu para usar o data/tarefas.json: ${parsed.error}.`;
+      const where = source === 'firestore' ? 'a lista da nuvem' : 'o data/tarefas.json';
+      console.warn(`[Tarefinhas] ${where} ignorado:`, parsed.error);
+      state.catalog.error = `Não deu para usar ${where}: ${parsed.error}.`;
       return false;
     }
     const before = JSON.stringify(state.tasks);
-    applyCatalog(state, parsed, 'fresh', loadedAt);
+    applyCatalog(state, parsed, 'fresh', loadedAt, source);
     try {
-      localStorage.setItem(CATALOG_KEY, JSON.stringify({ text, loadedAt }));
+      localStorage.setItem(CATALOG_KEY, JSON.stringify({ text, loadedAt, source }));
     } catch (err) {
       console.warn('[Tarefinhas] Não consegui guardar o catálogo para uso offline', err);
     }
@@ -257,7 +322,7 @@ const Store = (() => {
       const cached = JSON.parse(localStorage.getItem(CATALOG_KEY));
       if (isObject(cached) && typeof cached.text === 'string') {
         const parsed = parseCatalog(cached.text, state.profiles);
-        if (!parsed.error) { applyCatalog(state, parsed, 'cache', cached.loadedAt || 0); return; }
+        if (!parsed.error) { applyCatalog(state, parsed, 'cache', cached.loadedAt || 0, cached.source || 'arquivo'); return; }
       }
     } catch (_) { /* cache ilegível: segue sem ele */ }
     prune(state); // sem catálogo: só tira as marcações antigas, nunca as "órfãs"
@@ -268,6 +333,7 @@ const Store = (() => {
    * fica com a última versão guardada. Devolve true se a lista de tarefas mudou.
    */
   async function refreshTasks(state) {
+    if (catalogSource() === 'firestore') return false; // B7-02: a lista agora vem da nuvem
     let text;
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : null;
@@ -422,7 +488,7 @@ const Store = (() => {
     }
 
     state.tasks = [];
-    state.catalog = { status: 'none', loadedAt: 0, error: null, problems: [], keepIds: [] };
+    state.catalog = { status: 'none', loadedAt: 0, error: null, problems: [], keepIds: [], source: null };
     loadCachedCatalog(state);
     return state;
   }
@@ -464,6 +530,7 @@ const Store = (() => {
 
   return {
     load, save, parseCatalog, useCatalog, refreshTasks, TASKS_URL, PERIODS,
+    docsFromCatalog, catalogFromDocs, catalogSource,
     ANIMALS, NAME_MAX, AVATARS, COLORS, validateProfile, updateProfile,
   };
 })();

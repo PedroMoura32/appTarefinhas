@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// Regras do Firestore do Tarefinhas (B7-02). Cópia do que está publicado no console do
+// Firebase (Firestore > Regras); se mudar lá, atualize aqui, e vice-versa.
+// Só a conta da família (UID abaixo, criada no console) lê e grava. Qualquer outro acesso,
+// logado ou não, é negado. O UID não é segredo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isFamily() {
+      return request.auth != null && request.auth.uid == '7IdbmbvAgVhVLXXVGGpN1qCfrmD2';
+    }
+    match /{document=**} {
+      allow read, write: if isFamily();
+    }
+  }
+}
