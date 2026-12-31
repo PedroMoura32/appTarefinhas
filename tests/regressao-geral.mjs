@@ -29,12 +29,25 @@ await withBrowser(async (b) => {
   assert.ok(await b.cleanText(), 'sem "null" escrito na tela da Anna');
   const total = await b.ev(`document.querySelectorAll('.task:not(.overdue)').length`);
   assert.ok(total > 0, 'Anna tem tarefas hoje');
-  await b.click('.task.pending'); await b.sleep(100);
+  // B6-06: tocar no cartão (fora da bolinha) não marca; a bolinha só pulsa
+  const card = `document.querySelector('#view-tasks .task.pending')`;
+  for (const part of ['.task-title', '.task-icon']) {
+    await b.ev(`${card}.querySelector('${part}').click()`); await b.sleep(80);
+    assert.equal(await b.ev(`document.querySelectorAll('.task.done').length`), 0, `tocar em ${part} não marca`);
+  }
+  assert.equal(await b.ev(`${card}.querySelector('.task-check').classList.contains('hint')`), true, 'bolinha pulsa para mostrar onde tocar');
+  // Toque de verdade (mouse do Chrome) no meio do cartão também não marca
+  const mid = await b.ev(`(() => { const r = ${card}.querySelector('.task-body').getBoundingClientRect(); return { x: r.left + 5, y: r.top + r.height / 2 }; })()`);
+  for (const type of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', { type, x: mid.x, y: mid.y, button: 'left', clickCount: 1 });
+  await b.sleep(120);
+  assert.equal(await b.ev(`document.querySelectorAll('.task.done').length`), 0, 'toque no meio do cartão não marca');
+
+  await b.click('.task.pending .task-check'); await b.sleep(100);
   assert.equal(await b.ev(`document.querySelectorAll('.task.done').length`), 1);
   assert.equal(await b.ev(`document.querySelector('.progress-label').textContent`), `1 de ${total} feitas`);
-  await b.click('.task.done'); await b.sleep(100);
+  await b.click('.task.done .task-check'); await b.sleep(100);
   assert.equal(await b.ev(`document.querySelectorAll('.task.done').length`), 0, 'desmarca se errou');
-  await b.click('.task.pending'); await b.sleep(100);
+  await b.click('.task.pending .task-check'); await b.sleep(100);
   const doneTitle = await b.ev(`document.querySelector('.task.done .task-title').textContent`);
 
   // Criança não tem como criar/editar/excluir (RF05)

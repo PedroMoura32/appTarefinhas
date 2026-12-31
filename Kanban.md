@@ -36,6 +36,13 @@ Atualizado em: 31/12/2026
 
 ## Concluído
 
+### B6-06 · Só a bolinha marca a tarefa como feita
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Alta
+- Pronto quando: a tarefa só é marcada ou desmarcada tocando na bolinha do check; tocar no resto do cartão não marca nada
+- Nota: 31/12/2026 — pedido do Pedro: tocar em qualquer lugar da linha gerava "falso positivo" (a criança marcava sem querer). Agora o cartão é só visual e a bolinha é o botão (com `role="checkbox"` e nome para leitor de tela); ela cresceu para 54 px na lista e 50 px na grade de ícones
+- Nota: tocar fora da bolinha faz ela "pulsar" por meio segundo, mostrando onde tocar (sem animação com "reduzir movimento"). Atrasada continua mostrando o aviso de procurar o papai ou a mamãe, agora ao tocar na bolinha "!". Testes: `regressao-geral.mjs` confere que tocar no título, no ícone e no meio do cartão (toque real do Chrome) não marca; os outros testes passaram a tocar na bolinha. Publicado como v15
+
 ### B6-05 · Rodapé com copyright e versão na tela inicial
 - Bloco: B6 · Ajustes visuais
 - Prioridade: Baixa

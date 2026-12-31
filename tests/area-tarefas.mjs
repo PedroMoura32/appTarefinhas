@@ -10,14 +10,14 @@ import { catalogoTeste } from './lib/catalogo.mjs';
 const rowCount = (b) => b.ev(`document.querySelectorAll('#manage-tasks .row').length`);
 const titles = (b) => b.ev(`[...document.querySelectorAll('#view-tasks .task-title')].map(e => e.textContent)`);
 const tap = (b, title) => b.ev(`[...document.querySelectorAll('#view-tasks .task')]
-  .find(e => e.textContent.includes(${JSON.stringify(title)})).click()`);
+  .find(e => e.textContent.includes(${JSON.stringify(title)})).querySelector('.task-check').click()`);
 
 await withBrowser(async (b) => {
   await b.goto();
 
   // B6-01: aviso da atrasada
   await b.card('Laura'); await b.figs(SENHAS.laura);
-  await b.click('.task.overdue'); await b.sleep(100);
+  await b.click('.task.overdue .task-check'); await b.sleep(100);
   assert.equal(await b.toast(), 'Essa tarefa está atrasada. Procure o papai ou a mamãe.');
   assert.equal(await b.ev(`document.querySelectorAll('.task.overdue.done').length`), 0, 'continua atrasada');
   await b.exit();

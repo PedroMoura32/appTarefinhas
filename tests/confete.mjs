@@ -17,28 +17,28 @@ await withBrowser(async (b) => {
 
   // Marcar solta confete, que some sozinho e não bloqueia toques
   assert.equal(await confetti(b), 0);
-  await b.click('.task.pending'); await b.sleep(120);
+  await b.click('.task.pending .task-check'); await b.sleep(120);
   assert.equal(await confetti(b), 40, 'confete ao marcar');
   assert.equal(await b.ev(`getComputedStyle(document.getElementById('confetti')).pointerEvents`), 'none');
   await b.shot('confete');
   assert.equal(await waitGone(b), 0, 'some sozinho');
 
   // Desmarcar não comemora
-  await b.click('.task.done'); await b.sleep(120);
+  await b.click('.task.done .task-check'); await b.sleep(120);
   assert.equal(await confetti(b), 0, 'desmarcar não solta confete');
 
   // Atrasada não solta confete
-  await b.click('.task.overdue'); await b.sleep(120);
+  await b.click('.task.overdue .task-check'); await b.sleep(120);
   assert.equal(await confetti(b), 0, 'atrasada não solta confete');
 
   // Última tarefa do dia: confete maior + "Tudo feito"
   let pending = await b.ev(`document.querySelectorAll('.task.pending').length`);
   while (pending > 1) {
-    await b.click('.task.pending'); await b.sleep(80);
+    await b.click('.task.pending .task-check'); await b.sleep(80);
     pending = await b.ev(`document.querySelectorAll('.task.pending').length`);
   }
   await waitGone(b);
-  await b.click('.task.pending'); await b.sleep(120);
+  await b.click('.task.pending .task-check'); await b.sleep(120);
   assert.ok(await confetti(b) >= 120, 'confete maior quando acaba tudo');
   assert.equal(await b.ev(`document.querySelector('.progress-label').textContent`), 'Tudo feito hoje! 🎉');
 
@@ -49,7 +49,7 @@ await withBrowser(async (b) => {
   // Reduzir movimento ligado: nada de confete
   await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await b.card('Anna'); await b.figs(SENHAS.anna);
-  await b.click('.task.pending'); await b.sleep(120);
+  await b.click('.task.pending .task-check'); await b.sleep(120);
   assert.equal(await confetti(b), 0, 'respeita reduzir movimento');
   assert.equal(await b.ev(`document.querySelectorAll('.task.done').length`), 1, 'mas marca normalmente');
 

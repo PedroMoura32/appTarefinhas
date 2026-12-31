@@ -123,8 +123,8 @@ await withBrowser(async (b) => {
   await mouse(b, 'mousePressed', p); await mouse(b, 'mouseReleased', p); await b.sleep(250);
   eqJSON(await ids(b), depois, 'toque rápido no puxador não reorganiza');
   assert.equal(await b.ev(`document.querySelectorAll('#view-tasks .task.done').length`), 0, 'nem marca');
-  await b.ev(`document.querySelector('#view-tasks li[data-task-id="${depois[1]}"] .task').click()`); await b.sleep(150);
-  assert.equal(await b.ev(`document.querySelectorAll('#view-tasks .task.done').length`), 1, 'tocar na tarefa marca');
+  await b.ev(`document.querySelector('#view-tasks li[data-task-id="${depois[1]}"] .task-check').click()`); await b.sleep(150);
+  assert.equal(await b.ev(`document.querySelectorAll('#view-tasks .task.done').length`), 1, 'tocar na bolinha marca');
 
   // Fica salvo: sair, recarregar e voltar
   await b.exit();

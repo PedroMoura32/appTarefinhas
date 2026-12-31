@@ -452,19 +452,31 @@
         title: 'Segure e arraste para mudar de lugar',
         onpointerdown: (e) => startDrag(e),
       }, '⠿'),
-      el('button', {
-        type: 'button',
-        class: `task ${status}`,
-        role: 'checkbox',
-        'aria-checked': String(done),
-        'aria-disabled': overdue ? 'true' : null,
-        onclick: (e) => onToggle(task, overdue, e.currentTarget),
-      },
-      el('span', { class: 'task-icon', 'aria-hidden': 'true' }, task.icon),
-      el('span', { class: 'task-body' },
-        el('span', { class: 'task-title' }, task.title),
-        overdue ? el('span', { class: 'task-note' }, `⚠️ Atrasada: o prazo era ${Util.formatShort(task.end)}`) : null),
-      el('span', { class: 'task-check', 'aria-hidden': 'true' }, done ? '✓' : overdue ? '!' : '')));
+      // B6-06: só a bolinha marca. Tocar no resto do cartão não marca (evita marcar sem
+      // querer); só faz a bolinha "pulsar", mostrando onde tocar.
+      el('div', { class: `task ${status}`, onclick: (e) => hintCheck(e.currentTarget) },
+        el('span', { class: 'task-icon', 'aria-hidden': 'true' }, task.icon),
+        el('span', { class: 'task-body' },
+          el('span', { class: 'task-title' }, task.title),
+          overdue ? el('span', { class: 'task-note' }, `⚠️ Atrasada: o prazo era ${Util.formatShort(task.end)}`) : null),
+        el('button', {
+          type: 'button',
+          class: 'task-check',
+          role: 'checkbox',
+          'aria-checked': String(done),
+          'aria-disabled': overdue ? 'true' : null,
+          'aria-label': overdue ? `${task.title} (atrasada)` : `Marcar ${task.title} como feita`,
+          onclick: (e) => { e.stopPropagation(); onToggle(task, overdue, e.currentTarget); },
+        }, done ? '✓' : overdue ? '!' : '')));
+  }
+
+  /** Tocou no cartão fora da bolinha: a bolinha pulsa para mostrar onde marcar. */
+  function hintCheck(card) {
+    const check = card.querySelector('.task-check');
+    if (!check) return;
+    check.classList.remove('hint');
+    void check.offsetWidth; // reinicia a animação se tocar de novo
+    check.classList.add('hint');
   }
 
   // ---------- Arrastar para reorganizar (B6-04) ----------

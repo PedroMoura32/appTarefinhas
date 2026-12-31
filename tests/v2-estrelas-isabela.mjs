@@ -8,7 +8,7 @@ const starLabel = (b) => b.ev(`document.querySelector('#week-stars .stars-label'
 const todayEarned = (b) => b.ev(`document.querySelector('#week-stars .star-day.today').classList.contains('earned')`);
 const markAll = async (b) => {
   while (await b.ev(`document.querySelectorAll('.task.pending').length`)) {
-    await b.click('.task.pending'); await b.sleep(80);
+    await b.click('.task.pending .task-check'); await b.sleep(80);
   }
 };
 
@@ -54,10 +54,10 @@ await withBrowser(async (b) => {
   assert.equal(await b.toast(), 'Você ganhou a estrela de hoje! ⭐');
   await b.shot('estrela');
 
-  await b.click('.task.done'); await b.sleep(100);
+  await b.click('.task.done .task-check'); await b.sleep(100);
   assert.equal(await todayEarned(b), false, 'desmarcar tira a estrela de hoje');
   assert.equal(await starLabel(b), '0 estrelas nesta semana');
-  await b.click('.task.pending'); await b.sleep(100);
+  await b.click('.task.pending .task-check'); await b.sleep(100);
   assert.equal(await todayEarned(b), true);
 
   await b.reload();
