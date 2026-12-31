@@ -28,14 +28,44 @@ const Tasks = (() => {
     return done ? null : OVERDUE; // concluída some; não concluída fica como atrasada
   }
 
-  /** Tarefas visíveis de um perfil no dia, atrasadas primeiro. */
+  /**
+   * Ordem de todas as tarefas de uma filha (B6-04): primeiro a ordem que ela montou
+   * arrastando (salva no aparelho em state.order), depois as que ainda não estão lá,
+   * na ordem do data/tarefas.json — assim tarefa nova do arquivo entra no fim.
+   */
+  function orderFor(state, profileId) {
+    const ids = state.tasks.filter((t) => t.profileId === profileId).map((t) => t.id);
+    const known = new Set(ids);
+    const saved = ((state.order && state.order[profileId]) || []).filter((id) => known.has(id));
+    const placed = new Set(saved);
+    return [...saved, ...ids.filter((id) => !placed.has(id))];
+  }
+
+  /** Tarefas visíveis de um perfil no dia, atrasadas primeiro, depois na ordem da filha. */
   function forProfile(state, profileId, iso) {
     const rank = { [OVERDUE]: 0, [PENDING]: 1, [DONE]: 1 };
+    const pos = new Map(orderFor(state, profileId).map((id, i) => [id, i]));
     return state.tasks
       .filter((t) => t.profileId === profileId)
-      .map((task, index) => ({ task, index, status: statusFor(state, task, iso) }))
+      .map((task) => ({ task, status: statusFor(state, task, iso) }))
       .filter((item) => item.status !== null)
-      .sort((a, b) => rank[a.status] - rank[b.status] || a.index - b.index);
+      .sort((a, b) => rank[a.status] - rank[b.status] || pos.get(a.task.id) - pos.get(b.task.id));
+  }
+
+  /**
+   * A criança arrastou: visibleIds são as tarefas de hoje (não atrasadas) na ordem nova.
+   * As tarefas que não aparecem hoje (ex.: só de segunda a sexta) ficam onde estavam;
+   * só as posições das visíveis trocam entre si. Devolve false se a lista não confere.
+   */
+  function reorder(state, profileId, visibleIds) {
+    const full = orderFor(state, profileId);
+    const moving = new Set(visibleIds);
+    if (moving.size !== visibleIds.length || !visibleIds.every((id) => full.includes(id))) return false;
+    let i = 0;
+    const result = full.map((id) => (moving.has(id) ? visibleIds[i++] : id));
+    if (!state.order) state.order = {};
+    state.order[profileId] = result;
+    return true;
   }
 
   /** Marca/desmarca pela criança. Atrasadas não podem ser alteradas aqui. */
@@ -102,7 +132,7 @@ const Tasks = (() => {
 
   return {
     PENDING, DONE, OVERDUE, DAY_ORDER, DAY_LABELS,
-    statusFor, forProfile, toggle, forceComplete, describe,
+    statusFor, forProfile, orderFor, reorder, toggle, forceComplete, describe,
     isDayComplete, updateStar, weekStars,
   };
 })();

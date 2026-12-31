@@ -1,6 +1,6 @@
 # Kanban: Tarefinhas
 
-Atualizado em: 30/12/2026
+Atualizado em: 31/12/2026
 
 **Regras para o Claude Code**
 
@@ -35,6 +35,15 @@ Atualizado em: 30/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B6-04 · Reorganizar as tarefas segurando e arrastando
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Média
+- Pronto quando: na lista de tarefas de cada filha dá para segurar o começo da tarefa e arrastar para cima ou para baixo; a ordem nova fica salva no aparelho, por filha, e continua depois de fechar o app
+- Nota: 31/12/2026 — pedido do Pedro; decisões dele: o arrasto fica na lista da criança (não na Área do Responsável) e tarefa nova do `data/tarefas.json` entra no fim de uma lista já reorganizada
+- Nota: puxador ⠿ no começo de cada linha (no canto do cartão na grade de ícones da Anna e da Isabela). Segurar um instante (ou começar a mexer o dedo) levanta a tarefa, com vibração curta; ela troca de lugar com a que estiver embaixo do dedo, na lista e na grade, e a tela rola sozinha perto das bordas. Tocar na tarefa continua só marcando
+- Nota: atrasadas não têm puxador e ficam fixas no topo. Tarefas que não aparecem hoje (ex.: lição só de segunda a sexta) mantêm a posição delas; só as visíveis trocam entre si. A ordem fica em `order` no localStorage (`Tasks.orderFor/reorder`) e esquece as tarefas que saem do arquivo
+- Nota: testes em `tests/ordem.mjs` (regras no Node e arrasto de verdade com o mouse no Chrome headless, na lista da Laura e na grade da Anna). Achado no teste: mover o próprio item arrastado no DOM fazia o navegador soltar o dedo; a troca passou a mover os vizinhos
 
 ### B3-05 · Tarefas administradas pelo data/tarefas.json no GitHub
 - Bloco: B3 · Área do responsável

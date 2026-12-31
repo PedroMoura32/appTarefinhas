@@ -133,6 +133,7 @@
 
   function goHome() {
     session.current = null;
+    if (drag) endDrag(); // inatividade ou app em segundo plano no meio do arrasto: só solta
     session.unlock = null;
     session.secretEdit = null;
     session.profileDraft = null;
@@ -442,7 +443,15 @@
   function taskItem({ task, status }) {
     const overdue = status === Tasks.OVERDUE;
     const done = status === Tasks.DONE;
-    return el('li', {},
+    return el('li', { class: overdue ? 'task-item' : 'task-item movable', 'data-task-id': task.id },
+      // B6-04: puxador para segurar e arrastar (as atrasadas ficam fixas no topo).
+      overdue ? null : el('span', {
+        class: 'drag-handle',
+        role: 'img',
+        'aria-label': `Segure e arraste para mudar ${task.title} de lugar`,
+        title: 'Segure e arraste para mudar de lugar',
+        onpointerdown: (e) => startDrag(e),
+      }, '⠿'),
       el('button', {
         type: 'button',
         class: `task ${status}`,
@@ -456,6 +465,110 @@
         el('span', { class: 'task-title' }, task.title),
         overdue ? el('span', { class: 'task-note' }, `⚠️ Atrasada: o prazo era ${Util.formatShort(task.end)}`) : null),
       el('span', { class: 'task-check', 'aria-hidden': 'true' }, done ? '✓' : overdue ? '!' : '')));
+  }
+
+  // ---------- Arrastar para reorganizar (B6-04) ----------
+  // Segurar o puxador ⠿ "levanta" a tarefa (depois de um instante ou ao começar a
+  // mexer o dedo); arrastando, ela troca de lugar com a tarefa que estiver embaixo do
+  // dedo — funciona tanto na lista quanto na grade de ícones. Ao soltar, a ordem nova
+  // fica salva no aparelho (Tasks.reorder) e a lista é redesenhada.
+
+  const DRAG_HOLD_MS = 180;
+  const DRAG_START_PX = 6;
+  const EDGE_SCROLL_PX = 70;
+  let drag = null;
+
+  function startDrag(e) {
+    if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const handle = e.currentTarget;
+    const item = handle.closest('li');
+    e.preventDefault();
+    try { handle.setPointerCapture(e.pointerId); } catch (_) { /* navegador antigo */ }
+    drag = {
+      handle, item, list: item.parentElement, pointerId: e.pointerId,
+      startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY,
+      lifted: false, timer: setTimeout(() => liftDrag(), DRAG_HOLD_MS), raf: 0, before: '',
+    };
+    handle.addEventListener('pointermove', onDragMove);
+    handle.addEventListener('pointerup', endDrag);
+    handle.addEventListener('pointercancel', endDrag);
+    handle.addEventListener('lostpointercapture', endDrag);
+  }
+
+  function liftDrag() {
+    if (!drag || drag.lifted) return;
+    const rect = drag.item.getBoundingClientRect();
+    drag.lifted = true;
+    drag.grabX = drag.x - rect.left;
+    drag.grabY = drag.y - rect.top;
+    drag.before = movableIds(drag.list).join();
+    drag.item.classList.add('dragging');
+    drag.list.classList.add('is-sorting');
+    if (navigator.vibrate) navigator.vibrate(15);
+    drag.raf = requestAnimationFrame(dragFrame);
+  }
+
+  function onDragMove(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    if (!drag.lifted && Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > DRAG_START_PX) {
+      clearTimeout(drag.timer);
+      liftDrag();
+    }
+  }
+
+  /** A cada quadro: troca de lugar com a tarefa embaixo do dedo, segue o dedo e rola a tela nas bordas. */
+  function dragFrame() {
+    if (!drag || !drag.lifted) return;
+    const { item, list } = drag;
+    const target = [...list.querySelectorAll(':scope > li.movable')].find((li) => {
+      if (li === item) return false;
+      const r = li.getBoundingClientRect();
+      return drag.x >= r.left && drag.x <= r.right && drag.y >= r.top && drag.y <= r.bottom;
+    });
+    if (target) {
+      // Move os vizinhos, nunca o item arrastado: tirá-lo do DOM, mesmo por um instante,
+      // faria o navegador soltar o dedo (perde o pointer capture) no meio do arrasto.
+      const after = Boolean(item.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
+      let node;
+      do {
+        node = after ? item.nextElementSibling : item.previousElementSibling;
+        list.insertBefore(node, after ? item : item.nextSibling);
+      } while (node !== target);
+    }
+    item.style.transform = '';
+    const home = item.getBoundingClientRect();
+    item.style.transform = `translate(${drag.x - drag.grabX - home.left}px, ${drag.y - drag.grabY - home.top}px)`;
+
+    if (drag.y < EDGE_SCROLL_PX) window.scrollBy(0, -8);
+    else if (drag.y > window.innerHeight - EDGE_SCROLL_PX) window.scrollBy(0, 8);
+    resetIdle();
+    drag.raf = requestAnimationFrame(dragFrame);
+  }
+
+  const movableIds = (list) => [...list.querySelectorAll(':scope > li.movable')].map((li) => li.dataset.taskId);
+
+  function endDrag() {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    clearTimeout(d.timer);
+    cancelAnimationFrame(d.raf);
+    d.handle.removeEventListener('pointermove', onDragMove);
+    d.handle.removeEventListener('pointerup', endDrag);
+    d.handle.removeEventListener('pointercancel', endDrag);
+    d.handle.removeEventListener('lostpointercapture', endDrag);
+    try { d.handle.releasePointerCapture(d.pointerId); } catch (_) { /* já solta */ }
+    d.item.classList.remove('dragging');
+    d.item.style.transform = '';
+    d.list.classList.remove('is-sorting');
+    if (!d.lifted || !session.current) return;
+
+    const ids = movableIds(d.list);
+    if (ids.join() === d.before) return; // soltou no mesmo lugar
+    if (Tasks.reorder(state, session.current, ids)) persist();
+    renderTasks();
   }
 
   function onToggle(task, overdue, button) {
@@ -854,6 +967,7 @@
   function refreshTasks() {
     return Store.refreshTasks(state).then((changed) => {
       if (changed) persist(); // grava as marcações já sem as de tarefas que saíram do arquivo
+      if (drag) return; // não redesenha a lista no meio de um arrasto
       if (currentView === 'tasks' && session.current) renderTasks();
       else if (currentView === 'parent') renderParent();
     }).catch((err) => console.warn('[Tarefinhas] Falha ao atualizar as tarefas', err));

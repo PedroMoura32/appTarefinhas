@@ -650,3 +650,39 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 }
 .notice.warn ul { margin: 6px 0 0; padding-left: 20px; }
 .task-id { font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; opacity: 0.8; }
+
+/* ---------- Arrastar para reorganizar (B6-04) ---------- */
+.task-item { position: relative; display: flex; align-items: stretch; gap: 6px; }
+.task-item > .task { flex: 1; min-width: 0; }
+.drag-handle {
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--muted);
+  border-radius: 14px;
+  cursor: grab;
+  touch-action: none;       /* o dedo no puxador arrasta a tarefa, não rola a tela */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.drag-handle:active { background: var(--line); }
+.icons .task-item { display: block; }
+.icons .drag-handle {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.task-item.dragging { z-index: 10; pointer-events: none; }
+.task-item.dragging > .task {
+  box-shadow: 0 12px 28px rgba(43, 33, 64, 0.25);
+  transform: scale(1.03);
+}
+.task-list.is-sorting { user-select: none; -webkit-user-select: none; }
+.task-list.is-sorting .drag-handle { cursor: grabbing; }

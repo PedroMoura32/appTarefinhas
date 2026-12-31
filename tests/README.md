@@ -27,6 +27,7 @@ node tests/run-all.mjs
 | `catalogo.mjs` | B3-05, sem navegador: o `data/tarefas.json` de verdade está válido (IDs únicos no padrão perfil-tarefa), formato do arquivo, itens com erro pulados, junção com as marcações pelo ID, limpeza das órfãs, migração de quem tinha tarefas no localStorage e download que falha. |
 | `pwa.mjs` | Bloco B2: botão voltar do Android, service worker e offline (inclusive as tarefas), `data/tarefas.json` como "rede primeiro", tela de erro amigável. |
 | `area-tarefas.mjs` | B3-05/B6-01: lista do catálogo na área do responsável, concluir atrasada, arquivo mudando entre aberturas (marcação mantida pelo ID), avisos de itens ignorados e arquivo quebrado, primeiro acesso sem baixar as tarefas; aviso da atrasada para a criança. |
+| `ordem.mjs` | B6-04: reorganizar segurando o puxador ⠿ — regras da ordem salva por filha (tarefa nova no fim, escondidas no lugar, atrasada no topo) e arrasto real com o mouse na lista da Laura e na grade da Anna. |
 | `area-senhas-perfis.mjs` | B3-03/B3-04: trocar bichinhos e PIN; editar nome, avatar e cor. |
 | `confete.mjs` | B5-02: confete ao marcar, maior no dia completo, nada ao desmarcar/na atrasada, respeita "reduzir movimento". |
 | `v2-estrelas-isabela.mjs` | B5-01/B5-03: estrela do dia e semana; perfil da Isabela (abre e sai com a Laura ou o responsável) e migração de quem já tinha o app. |

@@ -5,7 +5,8 @@
  *   abertura do app; a última versão lida fica guardada no aparelho para quando não
  *   houver internet.
  * - localStorage: só o estado do aparelho — perfis (nome, avatar, cor, senhas),
- *   marcações, estrelas e a trava de senha. As tarefas NÃO ficam nesse blob.
+ *   marcações, estrelas, a ordem das tarefas de cada filha e a trava de senha.
+ *   As tarefas em si NÃO ficam nesse blob.
  *
  * As marcações são casadas com as tarefas pelo id fixo de cada tarefa do JSON.
  */
@@ -67,6 +68,8 @@ const Store = (() => {
       completions: {},
       // B5-01: estrela do dia com tudo feito — { [profileId]: { 'AAAA-MM-DD': true } }
       stars: {},
+      // B6-04: ordem das tarefas que cada filha montou arrastando — { [profileId]: [ids] }
+      order: {},
       security: { attempts: 0, lockoutUntil: 0 },
     };
   }
@@ -175,6 +178,14 @@ const Store = (() => {
     for (const key of Object.keys(state.completions)) {
       const [id, date] = key.split('@');
       if ((known && !known.has(id)) || (date && date < cutoff)) delete state.completions[key];
+    }
+    // B6-04: a ordem montada arrastando também esquece as tarefas que saíram do arquivo.
+    if (known && isObject(state.order)) {
+      for (const profileId of Object.keys(state.order)) {
+        const ids = Array.isArray(state.order[profileId]) ? state.order[profileId].filter((id) => known.has(id)) : [];
+        if (ids.length) state.order[profileId] = ids;
+        else delete state.order[profileId];
+      }
     }
     return state;
   }
@@ -288,6 +299,7 @@ const Store = (() => {
       changed = true;
     }
     if (!isObject(state.stars)) { state.stars = {}; changed = true; }
+    if (!isObject(state.order)) { state.order = {}; changed = true; }
     if ('tasks' in state) { delete state.tasks; changed = true; }
     return changed;
   }
@@ -295,8 +307,8 @@ const Store = (() => {
   /** Grava só o estado do aparelho (sem as tarefas, que vêm do JSON). */
   function save(state) {
     try {
-      const { schema, profiles, completions, stars, security } = state;
-      localStorage.setItem(KEY, JSON.stringify({ schema, profiles, completions, stars, security }));
+      const { schema, profiles, completions, stars, order, security } = state;
+      localStorage.setItem(KEY, JSON.stringify({ schema, profiles, completions, stars, order, security }));
       return true;
     } catch (err) {
       console.error('[Tarefinhas] Falha ao salvar', err);

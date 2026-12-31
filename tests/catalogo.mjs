@@ -109,7 +109,7 @@ const today = () => loadLogic().Util.todayISO();
   Tasks.toggle(s, dentes, t);
   Tasks.toggle(s, cama, t);
   Store.save(s);
-  eqJSON(Object.keys(JSON.parse(storage[KEY])).sort(), ['completions', 'profiles', 'schema', 'security', 'stars'],
+  eqJSON(Object.keys(JSON.parse(storage[KEY])).sort(), ['completions', 'order', 'profiles', 'schema', 'security', 'stars'],
     'localStorage guarda só o estado do aparelho');
 
   // O arquivo muda: título editado, "cama" sai, tarefa nova entra

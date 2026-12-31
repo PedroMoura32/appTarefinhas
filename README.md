@@ -61,7 +61,7 @@ Cuidados:
 | Isabela (3) | sem senha própria | Abre com a senha da Laura ou do responsável; não sai sozinha |
 | Responsável | PIN `1234` | Tudo, inclusive a área parental |
 
-Troque as senhas logo no primeiro uso, pela **Área do responsável → Senhas**. Nome, avatar e cor de cada filha também se editam por lá (**Perfis → ✏️**). Os padrões só valem na primeira execução; depois disso vale o que está salvo no aparelho (`localStorage`). O aparelho guarda só perfis, senhas, marcações e estrelas; as tarefas vêm sempre do `data/tarefas.json`.
+Troque as senhas logo no primeiro uso, pela **Área do responsável → Senhas**. Nome, avatar e cor de cada filha também se editam por lá (**Perfis → ✏️**). Os padrões só valem na primeira execução; depois disso vale o que está salvo no aparelho (`localStorage`). O aparelho guarda só perfis, senhas, marcações, estrelas e a ordem em que cada filha arrumou a própria lista; as tarefas vêm sempre do `data/tarefas.json`.
 
 ## Estrutura
 
