@@ -30,6 +30,15 @@ Atualizado em: 31/12/2026
 - Pronto quando: a definir com o Pedro numa versão futura; ideia: tarefas valem pontos, o responsável cadastra prêmios com preço (ex.: sorvete = 20 pontos) e registra as trocas, e a criança vê o saldo e o que falta para cada prêmio
 - Nota: pedido do Pedro em 25/12/2026 como evolução das estrelas (B5-01). Pontos de trabalho levantados: (1) saldo que precisa de histórico confiável (ganhos e gastos), não só um número, para não "sumir ponto" ao editar/excluir tarefa ou desmarcar; (2) regras a decidir: pontos por tarefa ou por dia, atrasada vale?, desmarcar depois de trocar; (3) telas novas: cadastro de prêmios e trocas na área parental, saldo/vitrine para a criança (a Anna não lê números); (4) tudo fica só no aparelho — trocar de celular ou limpar dados zera o saldo, o que dói mais com pontos que com estrelas; vale pensar em exportar/importar antes. As estrelas já gravadas por dia podem virar a base dos pontos
 
+### B5-05 · Minijogo de repetir a sequência de bichinhos (perfil da Isabela)
+- Bloco: B5 · Versão 2
+- Prioridade: Baixa
+- Pronto quando: o perfil da Isabela não tem lista de tarefas — ao abri-lo (pela Laura ou pelo responsável, como já funciona hoje), o app vai DIRETO para o minijogo, sem tela de tarefas e sem botão separado; a sequência de bichinhos a montar aparece EM CIMA e os campos de preenchimento logo ABAIXO, um alinhado sob o outro, para ela comparar posição a posição; ela toca nos bichinhos (painel da senha, `Store.ANIMALS`) para repetir a mesma ordem; a sequência fica sempre à vista para copiar (não é de memória); à medida que ela acerta cada posição, aquele campo trava e fica verde, mostrando o acerto e liberando a próxima posição; se tocar no bichinho errado para aquela posição, dá um aviso leve (piscada vermelha e um som curto) e ela tenta de novo, sem pontuação e sem travar o jogo; a dificuldade cresce por tamanho de sequência — 2, 3, 4, 5 e 6 bichinhos — e CADA tamanho é jogado 2 vezes, com bichinhos aleatórios diferentes a cada vez (10 sequências no total); a cada rodada concluída solta um confete, e ao terminar a última (6 bichinhos) solta o confete final e encerra; depois de encerrar, o jogo fica em espera por ~5 minutos antes de abrir de novo; tudo local, sem sincronizar entre aparelhos
+- Nota: pedido do Pedro em 31/12/2026, refinado na conversa. Objetivo: dar à Isabela (3 anos) a experiência de "montar os bichinhos" como as irmãs fazem com a senha. Não é desafio nem vale recompensa — é só diversão, dificuldade baixa de propósito
+- Nota: como parte deste trabalho, remova as tarefas da Isabela do `data/tarefas.json` (a seção `filhaIsabela`), já que o perfil dela não terá mais lista de tarefas
+- Nota: a validar depois — (1) a espera de 5 min é só ponto de partida; (2) estender além de 6 bichinhos só se ele quiser; (3) nada muda na segurança: o perfil dela continua sendo aberto pela Laura ou pelo responsável, e ela não sai sozinha
+- Nota: reaproveita o painel de bichinhos da senha e o confete; não mexe nas tarefas das outras filhas nem na segurança
+
 ## Em andamento
 
 ## Impedimento
