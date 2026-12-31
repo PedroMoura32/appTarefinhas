@@ -37,6 +37,12 @@ Atualizado em: 31/12/2026
 
 ## Concluído
 
+### B6-10 · Botão para trocar entre tema claro e escuro
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Baixa
+- Pronto quando: a tela inicial tem um botão com a lua no tema claro e o sol no escuro que troca o tema do app inteiro; a escolha fica guardada no aparelho; sem escolha, o app segue o tema do celular
+- Nota: 31/12/2026 — pedido do Pedro depois do B6-09. Botão redondo de argila no canto direito do topo da tela inicial (só lá). `js/theme.js`, carregado no `<head>` antes de desenhar (não pisca o tema errado), põe `data-theme` no `<html>` e acerta a cor da barra do sistema; escolha em localStorage `tarefinhas:tema`, por aparelho (não sincroniza: cada tablet/celular pode ter o seu). Testes: `tests/tema.mjs`. Publicado como v29
+
 ### B6-09 · Visual novo em claymorphism (argila macia, cores vivas)
 - Bloco: B6 · Ajustes visuais
 - Prioridade: Média

@@ -121,7 +121,10 @@ h1 {
 
 /* ---------- Tela inicial ---------- */
 
-.home-head { text-align: center; margin: 24px 0 32px; }
+.home-head { position: relative; text-align: center; margin: 24px 0 32px; }
+/* B6-10: trocar tema claro/escuro (só na tela inicial) */
+.theme-btn { position: absolute; top: -8px; right: 0; z-index: 1; display: grid; place-items: center; font-size: 1.5rem; }
+.theme-btn:active { transform: scale(0.95); box-shadow: var(--clay-press); }
 .home-head .logo { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:8px; }
 .home-head .logo-mark { flex:none; }
 /* B7-01: login da conta da família */
