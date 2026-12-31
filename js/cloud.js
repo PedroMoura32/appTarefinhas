@@ -105,8 +105,56 @@ const Cloud = (() => {
     return true;
   }
 
+  // ---------- Marcações e estrelas (B7-03) ----------
+
+  const DAYS = 'dias';
+  const ONCE = 'avulsas';
+
+  /**
+   * Escuta as marcações em tempo real: os dias a partir de fromISO e as avulsas.
+   * onData(dayDocs, onceDocs) a cada mudança; a parte que ainda não chegou vem null.
+   */
+  function watchMarks(fromISO, onData, onError) {
+    let dayDocs = null;
+    let onceDocs = null;
+    const docsOf = (snap) => snap.docs.map((d) => ({ ...d.data(), _id: d.id }));
+    const stopDays = db.collection(DAYS).where('dia', '>=', fromISO)
+      .onSnapshot((snap) => { dayDocs = docsOf(snap); onData(dayDocs, onceDocs); }, onError);
+    const stopOnce = db.collection(ONCE)
+      .onSnapshot((snap) => { onceDocs = docsOf(snap); onData(dayDocs, onceDocs); }, onError);
+    return () => { stopDays(); stopOnce(); };
+  }
+
+  /**
+   * Grava uma marcação (done = true) ou desmarcação, campo a campo (merge), para dois
+   * aparelhos marcando tarefas diferentes ao mesmo tempo não apagarem um ao outro.
+   * star = a estrela do dia iso desse perfil depois da mudança.
+   */
+  function saveMark(task, iso, done, star) {
+    const FV = firebase.firestore.FieldValue;
+    const value = done ? Date.now() : FV.delete();
+    const dayDoc = { perfil: task.profileId, dia: iso, estrela: Boolean(star) };
+    if (task.type === 'fixed') dayDoc.marcadas = { [task.id]: value };
+    const batch = db.batch();
+    batch.set(db.collection(DAYS).doc(`${task.profileId}_${iso}`), dayDoc, { merge: true });
+    if (task.type !== 'fixed') {
+      batch.set(db.collection(ONCE).doc(task.profileId), { perfil: task.profileId, feitas: { [task.id]: value } }, { merge: true });
+    }
+    return batch.commit();
+  }
+
+  /** Primeiro envio do que o aparelho já tinha (só soma; nunca apaga nada da nuvem). */
+  function uploadMarks({ days, once }) {
+    const batch = db.batch();
+    let n = 0;
+    for (const [id, doc] of Object.entries(days)) { batch.set(db.collection(DAYS).doc(id), doc, { merge: true }); n++; }
+    for (const [perfil, doc] of Object.entries(once)) { batch.set(db.collection(ONCE).doc(perfil), doc, { merge: true }); n++; }
+    return n ? batch.commit() : Promise.resolve();
+  }
+
   return {
     init, state, needsLogin, signIn, signOut, onChange, messageFor,
     hasTasks, watchTasks, importTasksOnce,
+    watchMarks, saveMark, uploadMarks,
   };
 })();

@@ -25,11 +25,6 @@ Atualizado em: 31/12/2026
 
 ## Backlog
 
-### B7-03 · Marcações e estrelas sincronizadas
-- Bloco: B7 · Nuvem (Firebase)
-- Prioridade: Alta
-- Pronto quando: marcar/desmarcar uma tarefa e a estrela do dia sincronizam entre aparelhos; o responsável vê do próprio celular o que cada filha cumpriu; a regra de atrasada e o "só o responsável remove" continuam valendo; testes passando
-
 ### B7-04 · Formulário de tarefas de volta na área do responsável
 - Bloco: B7 · Nuvem (Firebase)
 - Prioridade: Média
@@ -56,6 +51,13 @@ Atualizado em: 31/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B7-03 · Marcações e estrelas sincronizadas
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Alta
+- Pronto quando: marcar/desmarcar uma tarefa e a estrela do dia sincronizam entre aparelhos; o responsável vê do próprio celular o que cada filha cumpriu; a regra de atrasada e o "só o responsável remove" continuam valendo; testes passando
+- Nota: 31/12/2026 — Firestore: `dias/{perfil}_{AAAA-MM-DD}` = { perfil, dia, marcadas: { idDaFixa: quando }, estrela } e `avulsas/{perfil}` = { perfil, feitas }. Cada aparelho escuta só os últimos 14 dias (where dia >=), para ficar folgado na cota grátis. Gravação com merge campo a campo (dois aparelhos ao mesmo tempo não se apagam; checado quebrando o merge de propósito). `Store.applyCloudMarks` troca as marcações locais da janela pelas da nuvem; `Store.localMarksForCloud` faz o primeiro envio do que o aparelho já tinha (uma vez por aparelho, só soma)
+- Nota: área do responsável ganhou "✅ X de Y feitas hoje" por filha e o selo "Feita hoje" nas tarefas; atrasada continua sem marcar pela criança e o "Concluir" do responsável também sincroniza. A ordem arrastada e o progresso do minijogo continuam só no aparelho (não pedidos). Sem persistência offline ainda: marcação feita sem internet vale no aparelho e sobe quando a conexão volta com o app aberto; a persistência completa é o B7-06. Testes: `tests/nuvem-marcacoes.mjs`. Publicado como v24
 
 ### B7-02 · Tarefas vindas do Firestore
 - Bloco: B7 · Nuvem (Firebase)

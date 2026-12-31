@@ -76,6 +76,7 @@ Desde a v21 o app usa o Firebase (projeto `tarefinhas-7f191`) para o login. Por 
 - **O SDK** (versão compat 13.5.1) fica em `vendor/firebase/` e é guardado pelo service worker, para abrir sem internet.
 - **O Firestore** fica em São Paulo. As regras (cópia em `firestore.rules`) só deixam a conta da família (pelo UID) ler e gravar; qualquer outro acesso é negado.
 - **Tarefas em tempo real** (v23): o app escuta a coleção `tarefas`. Uma mudança no console aparece em segundos em todos os aparelhos abertos. Sem conexão, o app usa a última lista guardada.
+- **Marcações e estrelas sincronizadas** (v24): o que cada filha marca ou desmarca, e a estrela do dia, vão para o Firestore e aparecem em segundos nos outros aparelhos. Os dados ficam em `dias/{perfil}_{AAAA-MM-DD}` (fixas marcadas no dia e a estrela) e `avulsas/{perfil}` (avulsas concluídas). Cada aparelho escuta só as últimas 2 semanas. A gravação é campo a campo, então dois aparelhos marcando ao mesmo tempo não apagam um ao outro. Na área do responsável, cada filha mostra "✅ X de Y feitas hoje" e as tarefas feitas ganham o selo "Feita hoje". A regra de atrasada não mudou: a criança não marca, só o responsável conclui. Na primeira abertura sincronizada, cada aparelho envia o que já tinha marcado (só soma, nunca apaga).
 
 ## Minijogo da Isabela
 

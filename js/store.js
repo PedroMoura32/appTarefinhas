@@ -257,6 +257,85 @@ const Store = (() => {
     return JSON.stringify({ tarefas: byProfile });
   }
 
+  // ---------- Marcações e estrelas na nuvem (B7-03) ----------
+  // Firestore: dias/{perfil}_{AAAA-MM-DD} = { perfil, dia, marcadas: { idDaFixa: quando }, estrela }
+  //            avulsas/{perfil}          = { perfil, feitas: { idDaAvulsa: quando } }
+  // O app continua trabalhando com state.completions/state.stars; estas funções fazem a ponte.
+
+  const MARKS_WINDOW_DAYS = 14; // cada aparelho escuta só as últimas 2 semanas (a semana das estrelas cabe folgada)
+
+  function marksFrom(today = Util.todayISO()) {
+    return Util.addDays(today, -(MARKS_WINDOW_DAYS - 1));
+  }
+
+  /**
+   * Troca as marcações locais da janela (dias >= fromISO) e as das avulsas pelas da nuvem.
+   * dayDocs/onceDocs = documentos lidos; null = ainda não chegou, não mexe naquela parte.
+   * Devolve true se algo mudou.
+   */
+  function applyCloudMarks(state, dayDocs, onceDocs, fromISO) {
+    const before = JSON.stringify([state.completions, state.stars]);
+    if (!isObject(state.stars)) state.stars = {};
+    if (Array.isArray(dayDocs)) {
+      for (const key of Object.keys(state.completions)) {
+        const at = key.indexOf('@');
+        if (at > 0 && key.slice(at + 1) >= fromISO) delete state.completions[key];
+      }
+      for (const days of Object.values(state.stars)) {
+        if (isObject(days)) for (const d of Object.keys(days)) if (d >= fromISO) delete days[d];
+      }
+      for (const doc of dayDocs) {
+        if (!isObject(doc) || !isISODate(doc.dia) || doc.dia < fromISO) continue;
+        if (isObject(doc.marcadas)) {
+          for (const [id, when] of Object.entries(doc.marcadas)) {
+            state.completions[`${id}@${doc.dia}`] = typeof when === 'number' ? when : Date.now();
+          }
+        }
+        if (doc.estrela === true && typeof doc.perfil === 'string') {
+          (state.stars[doc.perfil] = isObject(state.stars[doc.perfil]) ? state.stars[doc.perfil] : {})[doc.dia] = true;
+        }
+      }
+    }
+    if (Array.isArray(onceDocs)) {
+      for (const key of Object.keys(state.completions)) if (!key.includes('@')) delete state.completions[key];
+      for (const doc of onceDocs) {
+        if (!isObject(doc) || !isObject(doc.feitas)) continue;
+        for (const [id, when] of Object.entries(doc.feitas)) state.completions[id] = typeof when === 'number' ? when : Date.now();
+      }
+    }
+    return JSON.stringify([state.completions, state.stars]) !== before;
+  }
+
+  /**
+   * O que este aparelho já tinha marcado (janela + avulsas), no formato da nuvem, para o
+   * primeiro envio quando a sincronização começa. Marcações de tarefas que não estão na
+   * lista atual ficam de fora (não dá para saber de qual perfil são).
+   */
+  function localMarksForCloud(state, fromISO) {
+    const profileOf = new Map(state.tasks.map((t) => [t.id, t.profileId]));
+    const days = {};
+    const once = {};
+    const day = (perfil, dia) => (days[`${perfil}_${dia}`] = days[`${perfil}_${dia}`] || { perfil, dia, marcadas: {} });
+    for (const [key, when] of Object.entries(state.completions)) {
+      const at = key.indexOf('@');
+      const id = at > 0 ? key.slice(0, at) : key;
+      const perfil = profileOf.get(id);
+      if (!perfil) continue;
+      const stamp = typeof when === 'number' ? when : Date.now();
+      if (at > 0) {
+        const dia = key.slice(at + 1);
+        if (dia >= fromISO) day(perfil, dia).marcadas[id] = stamp;
+      } else {
+        (once[perfil] = once[perfil] || { perfil, feitas: {} }).feitas[id] = stamp;
+      }
+    }
+    for (const [perfil, list] of Object.entries(isObject(state.stars) ? state.stars : {})) {
+      if (!isObject(list)) continue;
+      for (const [dia, earned] of Object.entries(list)) if (earned && dia >= fromISO) day(perfil, dia).estrela = true;
+    }
+    return { days, once };
+  }
+
   /** De onde veio a última lista boa guardada no aparelho: 'firestore', 'arquivo' ou null. */
   function catalogSource() {
     try {
@@ -531,6 +610,7 @@ const Store = (() => {
   return {
     load, save, parseCatalog, useCatalog, refreshTasks, TASKS_URL, PERIODS,
     docsFromCatalog, catalogFromDocs, catalogSource,
+    marksFrom, applyCloudMarks, localMarksForCloud, MARKS_WINDOW_DAYS,
     ANIMALS, NAME_MAX, AVATARS, COLORS, validateProfile, updateProfile,
   };
 })();

@@ -43,16 +43,33 @@
   function fsData() { try { return JSON.parse(localStorage.getItem(FS_KEY)) || {}; } catch (e) { return {}; } }
   function fsSave(d) { localStorage.setItem(FS_KEY, JSON.stringify(d)); }
   function denied() { return localStorage.getItem('fake-firestore:denied') === '1'; }
-  function snapshotOf(col) {
+  var DELETE = { __fakeDelete: true };
+  function snapshotOf(col, filter) {
     var docs = fsData()[col] || {};
+    var ids = Object.keys(docs).sort().filter(function (id) { return !filter || filter(docs[id]); });
     return {
-      empty: !Object.keys(docs).length,
+      empty: !ids.length,
       metadata: { fromCache: false },
-      docs: Object.keys(docs).sort().map(function (id) { return { id: id, data: function () { return JSON.parse(JSON.stringify(docs[id])); } }; }),
+      docs: ids.map(function (id) { return { id: id, data: function () { return JSON.parse(JSON.stringify(docs[id])); } }; }),
     };
   }
-  function notify(col) { (watchers[col] || []).forEach(function (w) { setTimeout(function () { w(snapshotOf(col)); }, 20); }); }
-  function writeDoc(col, id, data) { var d = fsData(); d[col] = d[col] || {}; d[col][id] = data; fsSave(d); }
+  function notify(col) { (watchers[col] || []).forEach(function (w) { setTimeout(function () { w.next(snapshotOf(col, w.filter)); }, 20); }); }
+  function isPlain(v) { return v && typeof v === 'object' && !Array.isArray(v) && !v.__fakeDelete; }
+  function mergeInto(target, src) {
+    Object.keys(src).forEach(function (k) {
+      var v = src[k];
+      if (v && v.__fakeDelete) delete target[k];
+      else if (isPlain(v)) target[k] = mergeInto(isPlain(target[k]) ? target[k] : {}, v);
+      else target[k] = v;
+    });
+    return target;
+  }
+  function stripDeletes(v) { return isPlain(v) ? mergeInto({}, v) : v; }
+  function writeDoc(col, id, data, opts) {
+    var d = fsData(); d[col] = d[col] || {};
+    d[col][id] = opts && opts.merge ? mergeInto(isPlain(d[col][id]) ? d[col][id] : {}, data) : stripDeletes(data);
+    fsSave(d);
+  }
   function docRef(col, id) {
     return {
       _col: col, _id: id,
@@ -65,30 +82,38 @@
           }, 20);
         });
       },
-      set: function (data) { writeDoc(col, id, data); notify(col); return Promise.resolve(); },
+      set: function (data, opts) { writeDoc(col, id, data, opts); notify(col); return Promise.resolve(); },
     };
   }
   var db = {
     collection: function (col) {
+      function listen(filter) {
+        return function (next, error) {
+          if (denied()) { setTimeout(function () { error && error({ code: 'permission-denied' }); }, 20); return function () {}; }
+          var w = { next: next, filter: filter };
+          (watchers[col] = watchers[col] || []).push(w);
+          setTimeout(function () { next(snapshotOf(col, filter)); }, 20);
+          return function () { watchers[col] = (watchers[col] || []).filter(function (x) { return x !== w; }); };
+        };
+      }
       return {
         doc: function (id) { return docRef(col, id); },
-        onSnapshot: function (next, error) {
-          if (denied()) { setTimeout(function () { error && error({ code: 'permission-denied' }); }, 20); return function () {}; }
-          (watchers[col] = watchers[col] || []).push(next);
-          setTimeout(function () { next(snapshotOf(col)); }, 20);
-          return function () { watchers[col] = (watchers[col] || []).filter(function (w) { return w !== next; }); };
+        onSnapshot: listen(null),
+        where: function (field, op, value) {
+          if (op !== '>=') throw new Error('fake: só where >=');
+          return { onSnapshot: listen(function (doc) { return doc[field] >= value; }) };
         },
       };
     },
     batch: function () {
       var ops = [];
       return {
-        set: function (ref, data) { ops.push([ref, data]); },
+        set: function (ref, data, opts) { ops.push([ref, data, opts]); },
         commit: function () {
           return new Promise(function (resolve) {
             setTimeout(function () {
               var cols = {};
-              ops.forEach(function (op) { writeDoc(op[0]._col, op[0]._id, op[1]); cols[op[0]._col] = true; });
+              ops.forEach(function (op) { writeDoc(op[0]._col, op[0]._id, op[1], op[2]); cols[op[0]._col] = true; });
               window.__fakeFirestoreCommits = (window.__fakeFirestoreCommits || 0) + 1;
               Object.keys(cols).forEach(notify);
               resolve();
@@ -105,7 +130,7 @@
     reset: function (d) { fsSave(d || {}); Object.keys(watchers).forEach(notify); },
   };
   function firestore() { return db; }
-  firestore.FieldValue = { serverTimestamp: function () { return '(hora do servidor)'; } };
+  firestore.FieldValue = { serverTimestamp: function () { return '(hora do servidor)'; }, delete: function () { return DELETE; } };
 
   var apps = [];
   window.firebase = {

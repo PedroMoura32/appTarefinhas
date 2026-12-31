@@ -212,8 +212,8 @@
   });
 
   Cloud.onChange(() => {
-    if (Cloud.hasTasks()) startCloudTasks();
-    else stopCloudTasks();
+    if (Cloud.hasTasks()) { startCloudTasks(); startCloudMarks(); }
+    else { stopCloudTasks(); stopCloudMarks(); }
     if (Cloud.needsLogin()) {
       if (currentView !== 'login') goHome(); // saiu da conta: volta para o login
     } else if (currentView === 'login') {
@@ -722,6 +722,7 @@
     // B5-01: a estrela de hoje acompanha o que foi marcado (desmarcar tira a estrela de hoje).
     const hasStar = Tasks.updateStar(state, session.current, today);
     persist();
+    sendMark(task, today, hasStar); // B7-03: os outros aparelhos veem na hora
     renderTasks();
 
     // B5-02: confete só ao marcar (desmarcar não comemora); mais confete quando acaba tudo.
@@ -800,6 +801,12 @@
               if (kid.mode === 'game') return '🧩 Minijogo dos bichinhos';
               const n = Tasks.weekStars(state, kid.id, today).filter((d) => d.earned).length;
               return `⭐ ${n} nesta semana`;
+            })()),
+            // B7-03: o que ela já fez hoje (sincronizado entre os aparelhos)
+            kid.mode === 'game' ? null : el('div', { class: 'muted small today-count' }, (() => {
+              const items = Tasks.forProfile(state, kid.id, today).filter((i) => i.status !== Tasks.OVERDUE);
+              const done = items.filter((i) => i.status === Tasks.DONE).length;
+              return items.length ? `✅ ${done} de ${items.length} feitas hoje` : 'Nenhuma tarefa hoje';
             })())),
           el('div', { class: 'row-actions' },
             el('button', {
@@ -1082,6 +1089,7 @@
   /** Linha de uma tarefa no catálogo (só leitura: as tarefas se editam no data/tarefas.json). */
   function manageRow(task, today) {
     let badge = null;
+    if (task.type === 'fixed' && Tasks.statusFor(state, task, today) === Tasks.DONE) badge = ['Feita hoje', 'ok']; // B7-03
     if (task.type === 'once') {
       const status = Tasks.statusFor(state, task, today);
       if (status === Tasks.OVERDUE) badge = ['Atrasada', 'warn'];
@@ -1124,7 +1132,10 @@
 
   function forceComplete(task) {
     Tasks.forceComplete(state, task);
+    const today = Util.todayISO();
+    const hasStar = Tasks.updateStar(state, task.profileId, today);
     persist();
+    sendMark(task, today, hasStar);
     toast(`“${task.title}” marcada como feita.`);
     renderParent();
   }
@@ -1278,6 +1289,46 @@
     if (drag) return; // não redesenha a lista no meio de um arrasto
     if (currentView === 'tasks' && session.current) renderTasks();
     else if (currentView === 'parent') renderParent();
+  }
+
+  // ---------- Marcações e estrelas sincronizadas (B7-03) ----------
+
+  const MARKS_SENT_KEY = 'tarefinhas:v1:marcas-enviadas'; // este aparelho já mandou o que tinha
+  let stopMarksWatch = null;
+
+  function startCloudMarks() {
+    if (stopMarksWatch || !Cloud.hasTasks()) return;
+    const from = Store.marksFrom();
+    // Primeira vez neste aparelho: manda o que já estava marcado aqui (soma, não apaga).
+    // Calculado ANTES de escutar, porque a primeira leitura da nuvem troca as marcações locais.
+    if (!localStorage.getItem(MARKS_SENT_KEY) && state.tasks.length) {
+      Cloud.uploadMarks(Store.localMarksForCloud(state, from))
+        .then(() => localStorage.setItem(MARKS_SENT_KEY, String(Date.now())))
+        .catch((err) => console.warn('[Tarefinhas] Não consegui enviar as marcações deste aparelho; tento na próxima abertura.', err));
+    }
+    stopMarksWatch = Cloud.watchMarks(from, (dayDocs, onceDocs) => {
+      if (!Store.applyCloudMarks(state, dayDocs, onceDocs, from)) return;
+      persist();
+      if (drag) return;
+      if (currentView === 'tasks' && session.current) renderTasks();
+      else if (currentView === 'parent') renderParent();
+    }, (err) => {
+      console.warn('[Tarefinhas] Não consegui ler as marcações da nuvem; seguindo com as deste aparelho.', err);
+      stopMarksWatch = null;
+    });
+  }
+
+  function stopCloudMarks() {
+    if (stopMarksWatch) stopMarksWatch();
+    stopMarksWatch = null;
+  }
+
+  /** Manda uma marcação/desmarcação para a nuvem (se houver conta logada). */
+  function sendMark(task, iso, hasStar) {
+    if (!Cloud.hasTasks()) return;
+    const done = Boolean(state.completions[task.type === 'fixed' ? `${task.id}@${iso}` : task.id]);
+    Cloud.saveMark(task, iso, done, hasStar)
+      .catch((err) => console.warn('[Tarefinhas] Não consegui enviar a marcação para a nuvem.', err));
   }
 
   // ---------- Tarefas em tempo real do Firestore (B7-02) ----------
