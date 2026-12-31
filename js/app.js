@@ -982,6 +982,10 @@
     navigator.storage.persist().catch(() => {});
   }
 
+  // B6-05: rodapé da tela inicial com o ano e a versão do app.
+  document.getElementById('footer-year').textContent = String(new Date().getFullYear());
+  document.getElementById('app-version').textContent = typeof APP_VERSION === 'string' ? APP_VERSION : '';
+
   goHome();
   refreshTasks(); // a cada abertura do app
 })();

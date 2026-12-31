@@ -68,6 +68,7 @@ Troque as senhas logo no primeiro uso, pela **Área do responsável → Senhas**
 ```
 index.html            telas (seções trocadas via JS)
 css/style.css         estilos, mobile first
+js/version.js         versão do app mostrada no rodapé (igual à do sw.js)
 js/util.js            datas locais e helper de DOM
 data/tarefas.json     as tarefas de cada filha (edite aqui)
 js/store.js           estado do aparelho (localStorage) e leitura do data/tarefas.json
@@ -88,5 +89,5 @@ tests/                testes automatizados (ver tests/README.md)
 ## Publicar uma atualização
 
 1. Rode `node tests/run-all.mjs` e confira que tudo passa.
-2. Suba `VERSION` em `sw.js` (ex.: `v2` → `v3`). Se criou um arquivo novo, coloque-o também em `PRECACHE`. (Mudou só o `data/tarefas.json`? Não precisa: veja "Editar as tarefas".)
+2. Suba `VERSION` em `sw.js` (ex.: `v2` → `v3`) e `APP_VERSION` em `js/version.js` com o mesmo valor (é a versão que aparece no rodapé da tela inicial; o teste avisa se ficarem diferentes). Se criou um arquivo novo, coloque-o também em `PRECACHE`. (Mudou só o `data/tarefas.json`? Não precisa: veja "Editar as tarefas".)
 3. Faça o commit e o push. O app instalado pega a versão nova na próxima vez que for aberto (ou em até 1 dia, pela checagem automática).

@@ -73,6 +73,10 @@
       <div id="profile-grid" class="profile-grid"></div>
       <!-- B2-03: só aparece quando o Chrome permite instalar -->
       <button type="button" id="install-btn" class="install-btn" hidden>📲 Instalar app</button>
+      <!-- B6-05: rodapé com copyright e versão (preenchido pelo js/app.js) -->
+      <footer class="app-footer">
+        © <span id="footer-year">2026</span> Pedro Moura · Tarefinhas <span id="app-version"></span>
+      </footer>
     </section>
 
     <!-- Senha de figuras / PIN (RF02) -->
@@ -93,6 +97,7 @@
 
   <div id="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="js/version.js"></script>
   <script src="js/util.js"></script>
   <script src="js/store.js"></script>
   <script src="js/tasks.js"></script>

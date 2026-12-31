@@ -36,6 +36,12 @@ Atualizado em: 31/12/2026
 
 ## Concluído
 
+### B6-05 · Rodapé com copyright e versão na tela inicial
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Baixa
+- Pronto quando: a tela inicial mostra no rodapé "© <ano> Pedro Moura · Tarefinhas <versão>", com a mesma versão do `sw.js`
+- Nota: 31/12/2026 — pedido do Pedro. Rodapé discreto embaixo do botão "Instalar app"; o ano é o atual do aparelho. A versão fica em `js/version.js` (`APP_VERSION`), que precisa subir junto com `VERSION` do `sw.js`: `tests/pwa.mjs` confere que as duas são iguais e que o rodapé aparece certo. Publicado como v14
+
 ### B6-04 · Reorganizar as tarefas segurando e arrastando
 - Bloco: B6 · Ajustes visuais
 - Prioridade: Média

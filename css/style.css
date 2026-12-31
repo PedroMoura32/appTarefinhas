@@ -686,3 +686,11 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 }
 .task-list.is-sorting { user-select: none; -webkit-user-select: none; }
 .task-list.is-sorting .drag-handle { cursor: grabbing; }
+
+/* ---------- Rodapé da tela inicial (B6-05) ---------- */
+.app-footer {
+  margin: 32px 0 8px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}

@@ -8,8 +8,9 @@
    arquivos de novo e atualiza o cache para a próxima abertura.
 
    IMPORTANTE ao publicar mudanças:
-   - Editou arquivos existentes? Aumente VERSION. O navegador percebe
-     que o sw.js mudou, instala o cache novo e a próxima abertura já
+   - Editou arquivos existentes? Aumente VERSION (e APP_VERSION em
+     js/version.js, que aparece no rodapé; o teste confere as duas).
+     O navegador percebe que o sw.js mudou, instala o cache novo e a próxima abertura já
      usa a versão nova. (Sem aumentar, a checagem diária pega sozinha
      em até 1 dia.)
    - Criou um arquivo NOVO que o app precisa? Coloque-o em PRECACHE
@@ -20,7 +21,7 @@
    novo a cada abertura e guarda a cópia para quando estiver offline.
    ============================================================ */
 
-const VERSION = 'v13';
+const VERSION = 'v14';
 const CACHE_PREFIX = 'tarefinhas-';
 const CACHE = CACHE_PREFIX + VERSION;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // não verifica de novo antes de 1 dia
@@ -32,6 +33,7 @@ const PRECACHE = [
   './',
   'index.html',
   'css/style.css',
+  'js/version.js',
   'js/util.js',
   'js/store.js',
   'js/tasks.js',

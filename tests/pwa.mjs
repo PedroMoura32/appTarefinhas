@@ -18,6 +18,12 @@ const atRoot = (b) => b.ev(`!(history.state && history.state.tarefinhas)`);
     assert.equal(await b.view(), 'view-home');
     assert.equal(await b.ev(`!!document.getElementById('error-fallback')`), false, 'sem tela de erro no uso normal');
 
+    // ---------- B6-05: rodapé com copyright e a versão (igual à do sw.js) ----------
+    const APP_VERSION = readFileSync(join(REPO_ROOT, 'js', 'version.js'), 'utf8').match(/const APP_VERSION = '([^']+)'/)[1];
+    assert.equal(APP_VERSION, VERSION, 'js/version.js e sw.js com a mesma versão');
+    assert.equal(await b.ev(`document.querySelector('#view-home .app-footer').textContent.replace(/\\s+/g, ' ').trim()`),
+      `© ${new Date().getFullYear()} Pedro Moura · Tarefinhas ${VERSION}`, 'rodapé na tela inicial');
+
     // ---------- B2-01: botão voltar ----------
     await b.card('Laura');
     assert.equal(await b.view(), 'view-unlock');
