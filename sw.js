@@ -21,7 +21,7 @@
    novo a cada abertura e guarda a cópia para quando estiver offline.
    ============================================================ */
 
-const VERSION = 'v21';
+const VERSION = 'v22';
 const CACHE_PREFIX = 'tarefinhas-';
 const CACHE = CACHE_PREFIX + VERSION;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // não verifica de novo antes de 1 dia

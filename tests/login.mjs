@@ -67,6 +67,15 @@ await withBrowser(async (b) => {
   assert.equal(await b.cleanText(), true);
   await b.shot('b7-01-login');
 
+  // No tablet (tela larga) o formulário fica centralizado — achado do Pedro na v21
+  await b.setViewport(1280, 800, false);
+  await b.sleep(150);
+  const off = await b.ev(`(() => { const f = document.getElementById('login-form').getBoundingClientRect();
+    return Math.abs((f.left + f.width / 2) - window.innerWidth / 2); })()`);
+  assert.ok(off < 2, `formulário de login centralizado no tablet (desvio ${off}px)`);
+  await b.shot('b7-01-login-tablet');
+  await b.setViewport(390, 844);
+
   // ---------- Login certo -> tela inicial; a sessão fica (reabrir não pede de novo) ----------
   await submit(b, '  familia@teste.local ', 'senha-certa');
   assert.equal(await b.view(), 'view-home', 'logou: tela inicial');
