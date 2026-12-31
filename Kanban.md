@@ -21,8 +21,39 @@ Atualizado em: 31/12/2026
 - B4 · Qualidade: testes automatizados e verificações de segurança
 - B5 · Versão 2: recompensas e perfil da filha de 3 (fora do escopo da v1)
 - B6 · Ajustes visuais: textos, cores e detalhes de tela
+- B7 · Nuvem (Firebase): tarefas, marcações e perfis num banco compartilhado entre os aparelhos da família, com login único
 
 ## Backlog
+
+### B7-01 · Fundação Firebase: projeto, SDK e login da família
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Alta
+- Pronto quando: existe um projeto Firebase com Firestore e Authentication (e-mail/senha) ativos; o SDK é carregado no app e a config web está no código; a conta única da família faz login uma vez por aparelho e a sessão persiste (as crianças nunca veem tela de login); o app continua funcionando exatamente como hoje; testes passando
+
+### B7-02 · Tarefas vindas do Firestore
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Alta
+- Pronto quando: as tarefas vêm de uma coleção do Firestore, um documento por tarefa com os mesmos campos (perfil, tipo, icone, titulo, dias, inicio/fim, periodo) e os mesmos IDs (ex.: filhaLaura-licao); o app lê em tempo real (mudança no banco aparece sem reabrir); o data/tarefas.json atual foi importado uma única vez; testes passando
+
+### B7-03 · Marcações e estrelas sincronizadas
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Alta
+- Pronto quando: marcar/desmarcar uma tarefa e a estrela do dia sincronizam entre aparelhos; o responsável vê do próprio celular o que cada filha cumpriu; a regra de atrasada e o "só o responsável remove" continuam valendo; testes passando
+
+### B7-04 · Formulário de tarefas de volta na área do responsável
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Média
+- Pronto quando: a área do responsável volta a criar, editar e excluir tarefas fixas e avulsas, por perfil, gravando no Firestore a partir de qualquer aparelho logado; a orientação de editar o JSON à mão sai do app e do README; testes passando
+
+### B7-05 · Perfis no Firestore (opcional)
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Baixa
+- Pronto quando: nome, avatar, cor e senha de figuras dos perfis ficam no banco, editáveis e sincronizados entre aparelhos; a hierarquia das três chaves continua intacta; testes passando
+
+### B7-06 · Trancar o banco e funcionar offline
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Alta
+- Pronto quando: as regras do Firestore só deixam ler e escrever a conta da família; a persistência offline está ligada (o tablet funciona sem internet e sincroniza depois); o data/tarefas.json e o código que lia dele foram removidos; testes atualizados e passando
 
 ### B5-04 · Pontos trocáveis por prêmios
 - Bloco: B5 · Versão 2
