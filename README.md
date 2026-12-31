@@ -56,9 +56,9 @@ Cuidados:
 
 | Perfil | Senha | Abre |
 | --- | --- | --- |
-| Anna (5) | 🐶 🐱 🐰 | Só o próprio perfil |
+| Anna (5) | 🐶 🐱 🐰 | Só o próprio perfil; sai sozinha para a tela inicial |
 | Laura (8) | 🦁 🐸 🐼 | O próprio, o da Anna e o da Isabela |
-| Isabela (3) | sem senha própria | Abre com a senha da Laura ou do responsável; não sai sozinha |
+| Isabela (3) | sem senha própria | Abre com a senha da Laura ou do responsável; sai sozinha para a tela inicial |
 | Responsável | PIN `1234` | Tudo, inclusive a área parental |
 
 Troque as senhas logo no primeiro uso, pela **Área do responsável → Senhas**. Nome, avatar e cor de cada filha também se editam por lá (**Perfis → ✏️**). Os padrões só valem na primeira execução; depois disso vale o que está salvo no aparelho (`localStorage`). O aparelho guarda só perfis, senhas, marcações, estrelas e a ordem em que cada filha arrumou a própria lista; as tarefas vêm sempre do `data/tarefas.json`.
@@ -83,7 +83,7 @@ tests/                testes automatizados (ver tests/README.md)
 ## Comportamentos de segurança
 
 - Volta para a tela inicial após 2 minutos sem toque, ou quando o app sai da tela (trocou de app, bloqueou o celular).
-- O perfil da de 5 não sai sozinho: o "Sair" pede a senha da de 8 ou do responsável.
+- Todas as filhas saem sozinhas para a tela inicial (o "Sair" e o voltar do Android não pedem senha): de lá, qualquer outro perfil pede a própria senha, e a Isabela, sem senha própria, só abre com a da Laura ou do responsável.
 - 5 erros seguidos de senha travam a digitação por 30 segundos.
 
 ## Publicar uma atualização

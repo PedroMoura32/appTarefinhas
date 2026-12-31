@@ -36,6 +36,14 @@ Atualizado em: 31/12/2026
 
 ## Concluído
 
+### B6-07 · Anna e Isabela saem sem senha; perfis centralizados na tela inicial
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Média
+- Pronto quando: o "Sair" e o voltar do Android na Anna e na Isabela vão direto para a tela inicial, sem pedir senha; os cartões de perfil da tela inicial ficam centralizados
+- Nota: 31/12/2026 — pedido do Pedro: a tela inicial já é protegida, porque os outros perfis pedem senha; não precisa prender as pequenas no perfil delas. Revê o RF12 (anotado em `docs/REQUISITOS.md`). Isabela, sem senha própria, continua só abrindo com a senha da Laura ou do responsável e não ganha atalhos para outros perfis
+- Nota: papel, nível, "não sai sozinha" e layout dos perfis agora seguem sempre o código (`syncProfileRules` em `js/store.js`), para a mudança chegar a quem já tinha o app; nome, avatar, cor e senhas editados no aparelho ficam. O mecanismo de "sair com a chave de alguém acima" continua no código, só não é mais usado
+- Nota: grade de perfis passou a ser flex centralizado (a Isabela, sozinha na segunda linha, fica no meio); `v2-estrelas-isabela.mjs` confere o centro. Publicado como v16
+
 ### B6-06 · Só a bolinha marca a tarefa como feita
 - Bloco: B6 · Ajustes visuais
 - Prioridade: Alta

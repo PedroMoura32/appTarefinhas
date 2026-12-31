@@ -57,7 +57,7 @@ import { loadLogic, loadWithCatalog, eqJSON } from './lib/logic.mjs';
   const p = Store.updateProfile(s, 'filhaAnna', { ...ok, name: '  Aninha  ' });
   assert.equal(p.name, 'Aninha');
   assert.equal(p.level, 1, 'nível não muda');
-  assert.equal(p.lockedIn, true, 'cercadinho não muda');
+  assert.equal(p.lockedIn, false, 'B6-07: Anna sai sozinha');
   assert.equal(p.secret.value.join(''), '🐶🐱🐰', 'senha não muda');
 }
 
@@ -147,7 +147,7 @@ import { loadLogic, loadWithCatalog, eqJSON } from './lib/logic.mjs';
   const isa = s.profiles.find((p) => p.id === 'filhaIsabela');
   assert.equal(isa.name, 'Isabela');
   assert.equal(isa.secret.type, 'none', 'sem senha própria');
-  assert.equal(isa.lockedIn, true, 'não sai sozinha');
+  assert.equal(isa.lockedIn, false, 'B6-07: Isabela sai sozinha');
   assert.equal(isa.level, 2, 'nível da Laura: Anna não abre');
   eqJSON(s.profiles.map((p) => p.id), ['filhaAnna', 'filhaLaura', 'filhaIsabela', 'pais']);
 }
@@ -159,11 +159,16 @@ import { loadLogic, loadWithCatalog, eqJSON } from './lib/logic.mjs';
   old.profiles = old.profiles.filter((p) => p.id !== 'filhaIsabela');
   delete old.stars;
   old.profiles[0].name = 'Aninha';
+  old.profiles[0].lockedIn = true; // como era salvo antes do B6-07
+  old.profiles[0].secret = { type: 'figures', value: ['🐷', '🐢', '🦄'] }; // senha trocada no aparelho
   storage['tarefinhas:v1'] = JSON.stringify(old);
 
   const migrated = Store.load();
   eqJSON(migrated.profiles.map((p) => p.id), ['filhaAnna', 'filhaLaura', 'filhaIsabela', 'pais'], 'Isabela entra antes do responsável');
   assert.equal(migrated.profiles[0].name, 'Aninha', 'migração não mexe no que já existia');
+  assert.equal(migrated.profiles[0].lockedIn, false, 'B6-07: regra nova do código chega a quem já tinha o app');
+  assert.equal(migrated.profiles[0].secret.value.join(''), '🐷🐢🦄', 'senha trocada no aparelho fica');
+  assert.equal(migrated.profiles.find((p) => p.id === 'filhaIsabela').lockedIn, false);
   eqJSON(migrated.stars, {}, 'estrelas passam a existir');
   assert.ok(JSON.parse(storage['tarefinhas:v1']).profiles.some((p) => p.id === 'filhaIsabela'), 'migração foi salva');
 }

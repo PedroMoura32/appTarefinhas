@@ -70,11 +70,16 @@ h1 {
 .home-head { text-align: center; margin: 24px 0 32px; }
 .home-head .logo { font-size: 3rem; margin-bottom: 8px; }
 
+/* B6-07: cartões centralizados (a Isabela, sozinha na segunda linha, fica no meio). */
 .profile-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 20px;
 }
+
+.profile-grid > .profile-card { flex: 0 1 calc(50% - 10px); max-width: 240px; }
+.profile-grid > .profile-card.is-parent { flex-basis: 100%; max-width: none; }
 
 .profile-card {
   display: flex;
@@ -103,7 +108,6 @@ h1 {
 .profile-name { font-weight: 800; font-size: 1.25rem; }
 
 .profile-card.is-parent {
-  grid-column: 1 / -1;
   flex-direction: row;
   justify-content: center;
   padding: 12px;

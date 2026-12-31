@@ -87,11 +87,10 @@ await withBrowser(async (b) => {
   await b.figs(['🐷', '🐢', '🦄']);
   assert.equal(await b.h1(), 'Olá, Aninha!');
   await b.exit();
-  assert.match(await b.hint(), /Chame Lau ou o responsável/, 'dica de saída usa o nome novo');
-  await b.figs(['🐷', '🐢', '🦄']);
-  assert.equal(await b.view(), 'view-unlock', 'Anna continua sem sair sozinha');
-  await b.figs(SENHAS.laura);
-  assert.equal(await b.view(), 'view-home');
+  assert.equal(await b.view(), 'view-home', 'Anna sai direto (B6-07)');
+  await b.card('Isabela');
+  assert.match(await b.hint(), /Chame Lau ou o responsável/, 'dica da Isabela usa o nome novo da Laura');
+  await b.back();
 
   await b.parentLogin(SENHAS.pin);
   assert.equal(await b.view(), 'view-unlock', 'PIN antigo não abre');

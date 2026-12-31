@@ -59,13 +59,10 @@ await withBrowser(async (b) => {
   await b.card('Anna'); await b.figs(SENHAS.anna);
   assert.equal(await b.ev(`document.querySelector('.task.done .task-title').textContent`), doneTitle, 'marcação persistiu');
 
-  // Anna não sai sozinha (RF12); Laura tira ela de lá
+  // B6-07: a Anna sai sozinha para a tela inicial (os outros perfis pedem senha lá)
   await b.exit();
-  assert.equal(await b.view(), 'view-unlock');
-  await b.figs(SENHAS.anna);
-  assert.equal(await b.view(), 'view-unlock', 'a senha da própria Anna não a tira');
-  await b.figs(SENHAS.laura);
-  assert.equal(await b.view(), 'view-home');
+  assert.equal(await b.view(), 'view-home', 'Anna sai sem senha');
+  assert.equal(await b.ev(`document.querySelectorAll('#view-tasks .btn-soft').length`), 0, 'Anna não ganha atalhos para outros perfis');
 
   // Laura abre o perfil da Anna com a própria senha (RF11)
   await b.card('Laura'); await b.figs(SENHAS.laura);
@@ -75,7 +72,7 @@ await withBrowser(async (b) => {
   await b.figs(SENHAS.laura);
   assert.equal(await b.h1(), 'Olá, Anna!');
   assert.ok(await b.cleanText(), 'sem "null" escrito na tela da Anna');
-  await b.exit(); await b.figs(SENHAS.laura);
+  await b.exit();
 
   // Listas isoladas (RF03): a tarefa marcada da Anna não aparece na Laura
   await b.card('Laura'); await b.figs(SENHAS.laura);

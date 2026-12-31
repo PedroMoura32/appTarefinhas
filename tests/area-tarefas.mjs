@@ -46,7 +46,7 @@ await withBrowser(async (b) => {
   await tap(b, 'Arrumar a cama'); await b.sleep(100);
   assert.equal(await b.ev(`document.querySelectorAll('#view-tasks .task.done').length`), 2);
   assert.equal('tasks' in (await b.stored()), false, 'tarefas não vão para o localStorage');
-  await b.exit(); await b.figs(SENHAS.laura);
+  await b.exit();
 
   // O arquivo muda no GitHub: título editado, "cama" sai, tarefa nova entra
   const novo = catalogoTeste();
@@ -62,7 +62,7 @@ await withBrowser(async (b) => {
   assert.equal(await b.ev(`[...document.querySelectorAll('#view-tasks .task.done')].map(e=>e.textContent).join()`).then((s) => s.includes('dentinhos')), true,
     'marcação continua (mesmo id)');
   assert.equal(Object.keys((await b.stored()).completions).some((k) => k.startsWith('filhaAnna-cama')), false, 'marcação órfã limpa');
-  await b.exit(); await b.figs(SENHAS.laura);
+  await b.exit();
 
   // Voltar para o app (sem recarregar) também busca o arquivo de novo
   novo.tarefas.filhaAnna.push({ id: 'filhaAnna-agua', icone: '💧', titulo: 'Beber água' });
@@ -70,7 +70,7 @@ await withBrowser(async (b) => {
   await b.ev(`document.dispatchEvent(new Event('visibilitychange'))`); await b.sleep(500);
   await b.card('Anna'); await b.figs(SENHAS.anna);
   assert.ok((await titles(b)).includes('Beber água'), 'atualiza ao voltar para o app');
-  await b.exit(); await b.figs(SENHAS.laura);
+  await b.exit();
 
   // Itens com erro no arquivo: os outros continuam e o responsável vê o aviso
   novo.tarefas.filhaAnna.push({ id: 'filhaAnna-ruim', titulo: 'Dia errado', dias: ['segunda'] });
@@ -89,7 +89,7 @@ await withBrowser(async (b) => {
   await b.reload();
   await b.card('Anna'); await b.figs(SENHAS.anna);
   assert.ok((await titles(b)).includes('Beber água'), 'arquivo quebrado não apaga a lista');
-  await b.exit(); await b.figs(SENHAS.laura);
+  await b.exit();
   await b.parentLogin();
   assert.match(await b.ev(`document.querySelector('#catalog-error')?.textContent || ''`), /JSON válido/);
   await b.exit();

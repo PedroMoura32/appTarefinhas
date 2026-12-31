@@ -44,7 +44,7 @@ Tarefa avulsa que passou do prazo sem ser feita **não some**: fica visível com
 | RF09 | Tarefa avulsa não concluída até o prazo é mantida e exibida como atrasada |
 | RF10 | Remover ou concluir à força uma tarefa atrasada é exclusivo da área parental |
 | RF11 | A partir do perfil da de 8, é possível desbloquear o perfil da de 5 usando a senha da própria de 8 |
-| RF12 | O perfil da de 5 não permite sair sozinho para outro perfil |
+| RF12 | O perfil da de 5 não permite sair sozinho para outro perfil — **revisto em 31/12/2026 (B6-07):** Anna e Isabela saem sozinhas para a tela inicial, que já é protegida pelas senhas dos outros perfis |
 
 ## Requisitos não funcionais
 

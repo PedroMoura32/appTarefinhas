@@ -382,7 +382,8 @@
     const root = document.getElementById('view-tasks');
 
     // Outros perfis que ela pode abrir com a própria senha (RF11): Laura abre Anna e Isabela.
-    const lowerProfiles = profile.lockedIn ? [] : state.profiles.filter(
+    // Quem não tem senha própria (Isabela) não ganha atalhos: não tem chave para abrir ninguém.
+    const lowerProfiles = profile.lockedIn || profile.secret.type === 'none' ? [] : state.profiles.filter(
       (p) => p.role === 'child' && p.id !== profile.id && p.level <= profile.level);
 
     fill(root,

@@ -37,14 +37,7 @@ const atRoot = (b) => b.ev(`!(history.state && history.state.tarefinhas)`);
 
     await b.card('Anna'); await b.figs(SENHAS.anna);
     await b.back();
-    assert.equal(await b.view(), 'view-unlock', 'voltar da Anna pede senha');
-    assert.match(await b.h1(), /sair/i);
-    await b.back();
-    assert.equal(await b.view(), 'view-tasks', 'voltar na senha de saída -> tarefas da Anna');
-    await b.back(); await b.figs(SENHAS.anna);
-    assert.equal(await b.view(), 'view-unlock', 'Anna não sai sozinha nem pelo voltar');
-    await b.figs(SENHAS.laura);
-    assert.equal(await b.view(), 'view-home');
+    assert.equal(await b.view(), 'view-home', 'B6-07: voltar na Anna vai direto ao início');
     assert.ok(await atRoot(b));
 
     await b.card('Laura'); await b.figs(SENHAS.laura);

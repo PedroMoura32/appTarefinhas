@@ -33,13 +33,17 @@ const Store = (() => {
    *
    * Isabela (3 anos, B5-03) não tem senha própria (secret.type 'none'): fica no nível 2
    * para que só a Laura e o responsável abram o perfil dela (a Anna, nível 1, não abre),
-   * e como ela não tem chave nenhuma, não consegue abrir nada. Também não sai sozinha.
+   * e como ela não tem chave nenhuma, não consegue abrir nada.
+   *
+   * B6-07: ninguém fica mais "no cercadinho" — Anna e Isabela saem sozinhas para a tela
+   * inicial, que é segura porque os outros perfis pedem senha. O lockedIn continua
+   * funcionando no app, caso algum perfil volte a precisar.
    */
   function defaultProfiles() {
     return [
       {
         id: 'filhaAnna', name: 'Anna', avatar: '🌸', color: '#ffb3c7',
-        role: 'child', level: 1, lockedIn: true, layout: 'icons',
+        role: 'child', level: 1, lockedIn: false, layout: 'icons',
         secret: { type: 'figures', value: ['🐶', '🐱', '🐰'] },
       },
       {
@@ -49,7 +53,7 @@ const Store = (() => {
       },
       {
         id: 'filhaIsabela', name: 'Isabela', avatar: '🌈', color: '#fff09e',
-        role: 'child', level: 2, lockedIn: true, layout: 'icons',
+        role: 'child', level: 2, lockedIn: false, layout: 'icons',
         secret: { type: 'none' },
       },
       {
@@ -290,6 +294,24 @@ const Store = (() => {
     return changed;
   }
 
+  /**
+   * Papel, nível, "não sai sozinha" e layout são regras do app, não edições feitas no
+   * aparelho (a área parental só edita nome, avatar, cor e senha): seguem sempre o
+   * código, para que uma mudança aqui (ex.: B6-07, a Anna sair sem senha) chegue a quem
+   * já tem o app instalado.
+   */
+  function syncProfileRules(state) {
+    let changed = false;
+    for (const def of defaultProfiles()) {
+      const profile = state.profiles.find((p) => p.id === def.id);
+      if (!profile) continue;
+      for (const field of ['role', 'level', 'lockedIn', 'layout']) {
+        if (profile[field] !== def[field]) { profile[field] = def[field]; changed = true; }
+      }
+    }
+    return changed;
+  }
+
   function migrate(state) {
     let changed = renameOldProfileIds(state);
     for (const def of defaultProfiles()) {
@@ -301,6 +323,7 @@ const Store = (() => {
     if (!isObject(state.stars)) { state.stars = {}; changed = true; }
     if (!isObject(state.order)) { state.order = {}; changed = true; }
     if ('tasks' in state) { delete state.tasks; changed = true; }
+    if (syncProfileRules(state)) changed = true;
     return changed;
   }
 

@@ -19,6 +19,12 @@ await withBrowser(async (b) => {
   const names = await b.ev(`[...document.querySelectorAll('.profile-card .profile-name')].map(n => n.textContent)`);
   assert.deepEqual(names, ['Anna', 'Laura', 'Isabela', 'Área do Responsável']);
 
+  // B6-07: cartões centralizados — a Isabela, sozinha na segunda linha, fica no meio
+  const offset = await b.ev(`(() => { const g = document.getElementById('profile-grid').getBoundingClientRect();
+    const c = [...document.querySelectorAll('.profile-card')].find(e => e.textContent.includes('Isabela')).getBoundingClientRect();
+    return Math.abs((c.left + c.width / 2) - (g.left + g.width / 2)); })()`);
+  assert.ok(offset < 2, `cartão da Isabela centralizado (desvio de ${offset}px)`);
+
   await b.card('Isabela');
   assert.equal(await b.hint(), 'Chame Laura ou o responsável para colocar a senha');
   await b.figs(SENHAS.anna);
@@ -30,14 +36,12 @@ await withBrowser(async (b) => {
   assert.equal(await b.ev(`document.querySelectorAll('${V} .btn-soft').length`), 0, 'Isabela não abre outros perfis');
   await b.shot('isabela');
 
-  // Não sai sozinha: precisa da Laura (ou do responsável)
+  // B6-07: sai sozinha para a tela inicial (lá os outros perfis pedem senha)
   await b.exit();
-  assert.equal(await b.h1(), 'Hora de sair?');
-  assert.equal(await b.hint(), 'Chame Laura ou o responsável para colocar a senha');
-  await b.figs(SENHAS.anna);
-  assert.equal(await b.view(), 'view-unlock', 'Anna não tira a Isabela');
-  await b.figs(SENHAS.laura);
-  assert.equal(await b.view(), 'view-home');
+  assert.equal(await b.view(), 'view-home', 'Isabela sai sem senha');
+  await b.card('Isabela'); await b.figs(SENHAS.laura);
+  await b.back();
+  assert.equal(await b.view(), 'view-home', 'voltar do Android na Isabela também sai direto');
 
   // Laura abre Anna e Isabela pelos atalhos
   await b.card('Laura'); await b.figs(SENHAS.laura);

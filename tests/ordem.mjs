@@ -141,7 +141,7 @@ await withBrowser(async (b) => {
   eqJSON(await ids(b), [grade[1], grade[2], grade[0], ...grade.slice(3)], 'na grade também troca de lugar');
   assert.ok(await b.cleanText());
   await b.shot('ordem-anna');
-  await b.exit(); await b.figs(SENHAS.laura);
+  await b.exit();
 
   assert.deepEqual(b.consoleErrors, [], 'sem erros no console');
 });

@@ -42,10 +42,7 @@ await withBrowser(async (b) => {
   await b.card('Anna'); await b.figs(SENHAS.laura);
   assert.equal(await b.h1(), 'Olá, Anna!', 'senha da Laura abre a Anna direto da tela inicial');
   await b.exit();
-  assert.equal(await b.ev(`!!document.querySelector('${V} .pin-btn')`), false, 'saída da Anna começa nos bichinhos');
-  await b.click(`${V} .link-btn`); await b.sleep(100);
-  await b.digits(SENHAS.pin);
-  assert.equal(await b.view(), 'view-home', 'responsável também tira a Anna');
+  assert.equal(await b.view(), 'view-home', 'B6-07: a Anna sai direto para a tela inicial');
   assert.equal(await attempts(b), 0, 'acerto zera o contador de erros');
 
   // ---------- Trava de 5 erros (RNF02) ----------
