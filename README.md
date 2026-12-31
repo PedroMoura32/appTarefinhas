@@ -22,11 +22,11 @@ As tarefas ficam em [`data/tarefas.json`](data/tarefas.json), separadas por perf
 {
   "tarefas": {
     "filhaAnna": [
-      { "id": "filhaAnna-dentes", "icone": "🪥", "titulo": "Escovar os dentes", "dias": "todos" }
+      { "id": "filhaAnna-dentes", "icone": "🪥", "titulo": "Escovar os dentes", "dias": "todos", "periodo": "manha" }
     ],
     "filhaLaura": [
-      { "id": "filhaLaura-licao", "icone": "📚", "titulo": "Fazer a lição de casa", "dias": "seg-sex" },
-      { "id": "filhaLaura-mochila", "icone": "🎒", "titulo": "Arrumar a mochila", "dias": ["dom", "seg", "ter", "qua", "qui"] },
+      { "id": "filhaLaura-licao", "icone": "📚", "titulo": "Fazer a lição de casa", "dias": "seg-sex", "periodo": "tarde" },
+      { "id": "filhaLaura-mochila", "icone": "🎒", "titulo": "Arrumar a mochila", "dias": ["dom", "seg", "ter", "qua", "qui"], "periodo": "noite" },
       { "id": "filhaLaura-livro", "icone": "📕", "titulo": "Devolver o livro da biblioteca", "inicio": "2027-01-05", "fim": "2027-01-09" }
     ]
   }
@@ -41,7 +41,18 @@ Perfis: `filhaAnna` = Anna, `filhaLaura` = Laura. A Isabela (`filhaIsabela`) nã
 | `titulo` | Obrigatório. O texto que a criança vê. |
 | `icone` | Um emoji. Sem ele, fica ⭐. |
 | `dias` | Tarefa **fixa** (rotina, volta desmarcada todo dia): `"todos"`, `"seg-sex"`, `"fim-de-semana"` ou uma lista com `"dom"`, `"seg"`, `"ter"`, `"qua"`, `"qui"`, `"sex"`, `"sab"`. Sem `dias`, vale todos os dias. |
+| `periodo` | Opcional. Em que bloco da tela a tarefa aparece: `"manha"` (☀️ Manhã), `"tarde"` (🌤️ Tarde) ou `"noite"` (🌙 Noite), sem acento. Vazio (`""`) ou sem o campo: vai para o bloco **🕒 A qualquer hora**, no fim. Quem decide é você: o app nunca adivinha o período pelo título. |
 | `inicio` / `fim` | Tarefa **avulsa** (com prazo), datas no formato `AAAA-MM-DD`. Aparece a partir do início; se não for feita até o fim, fica como **atrasada** até o responsável concluir. Sem `fim`, vale só no dia do início. |
+
+### Blocos Manhã, Tarde e Noite
+
+Na tela de cada filha as tarefas aparecem em blocos, sempre nesta ordem: **☀️ Manhã → 🌤️ Tarde → 🌙 Noite → 🕒 A qualquer hora**. Cada bloco tem ícone e cor próprios, para quem ainda não lê, e ganha um ✅ quando tudo nele está feito.
+
+- Os blocos só aparecem depois que pelo menos uma tarefa da filha tiver `periodo` no arquivo. Até lá a lista dela continua corrida, como antes, e dá para etiquetar aos poucos.
+- Manhã, Tarde e Noite sempre aparecem; num dia sem tarefa naquele período, o bloco mostra "Nada por aqui hoje 🎈". O bloco "A qualquer hora" só aparece quando tem tarefa sem período no dia.
+- As **atrasadas** ficam fora dos períodos, num bloco vermelho **⚠️ Ficou para trás** no topo, antes da Manhã.
+- Dentro de cada bloco vale a ordem que a filha montou arrastando (⠿); o arrasto só troca tarefas do mesmo bloco.
+- Um valor errado (ex.: `"periodo": "madrugada"`) não some com a tarefa: ela vai para "A qualquer hora" e a Área do Responsável mostra o aviso. Lá também aparece o período de cada tarefa ("Sem período" nas que faltam).
 
 Cuidados:
 

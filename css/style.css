@@ -771,3 +771,47 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .game-rest-icon { font-size: 5rem; line-height: 1; }
 .game-rest-title { margin: 12px 0 4px; font-size: 1.3rem; font-weight: 800; }
 .game-rest-clock { margin: 16px 0 0; font-size: 2rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* ---------- Blocos Manhã / Tarde / Noite (B3-06) ----------
+   Cada bloco tem cor e ícone próprios no cabeçalho (a Anna ainda não lê). */
+.task-blocks { display: grid; gap: 18px; }
+
+.task-block {
+  --block: #8a7f99;
+  --block-soft: #f1edf5;
+  padding: 10px 10px 12px;
+  border-radius: var(--radius);
+  background: var(--block-soft);
+  border-left: 8px solid var(--block);
+}
+.block-manha { --block: #f2a300; --block-soft: #fff4d1; }
+.block-tarde { --block: #2f8fd8; --block-soft: #e3f1fc; }
+.block-noite { --block: #5b4bb7; --block-soft: #ebe8f8; }
+.block-qualquer { --block: #8a7f99; --block-soft: #f1edf5; }
+.block-atrasadas { --block: var(--danger); --block-soft: #ffe4e1; box-shadow: 0 0 0 3px #ffc7c0 inset; }
+
+.block-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 0 4px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--block);
+}
+.block-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  font-size: 30px;
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: 0 0 0 3px var(--block) inset;
+}
+.block-done { margin-left: auto; font-size: 1.6rem; }
+.block-empty { margin: 0; padding: 10px 6px 4px; color: var(--muted); font-weight: 600; }
+.task-block.all-done .block-icon { box-shadow: 0 0 0 3px var(--ok) inset; }
+
+.period-tag { white-space: nowrap; }

@@ -53,6 +53,39 @@ const Tasks = (() => {
   }
 
   /**
+   * B3-06: blocos do dia, na ordem fixa Manhã → Tarde → Noite → A qualquer hora.
+   * O período vem só do campo "periodo" do data/tarefas.json (nunca do título).
+   */
+  const BLOCKS = [
+    { id: 'manha', label: 'Manhã', icon: '☀️' },
+    { id: 'tarde', label: 'Tarde', icon: '🌤️' },
+    { id: 'noite', label: 'Noite', icon: '🌙' },
+    { id: 'qualquer', label: 'A qualquer hora', icon: '🕒' },
+  ];
+
+  /**
+   * Monta a tela da filha em blocos. Devolve:
+   *   { overdue, blocks: null, items }  — nenhuma tarefa dela tem período ainda: lista corrida,
+   *                                       como antes (items = tudo, atrasadas no topo);
+   *   { overdue, blocks: [...] }        — overdue vira um bloco próprio no topo; Manhã, Tarde e
+   *                                       Noite sempre aparecem (podem vir vazios); "A qualquer
+   *                                       hora" só quando tem tarefa no dia.
+   * Dentro de cada bloco vale a ordem salva da filha (a mesma do forProfile).
+   */
+  function blocksFor(state, profileId, iso) {
+    const items = forProfile(state, profileId, iso);
+    const overdue = items.filter((i) => i.status === OVERDUE);
+    const usesPeriods = state.tasks.some((t) => t.profileId === profileId && t.period);
+    if (!usesPeriods) return { overdue, blocks: null, items };
+    const active = items.filter((i) => i.status !== OVERDUE);
+    const blocks = BLOCKS.map((b) => ({
+      ...b,
+      items: active.filter((i) => (b.id === 'qualquer' ? !i.task.period : i.task.period === b.id)),
+    })).filter((b) => b.id !== 'qualquer' || b.items.length);
+    return { overdue, blocks };
+  }
+
+  /**
    * A criança arrastou: visibleIds são as tarefas de hoje (não atrasadas) na ordem nova.
    * As tarefas que não aparecem hoje (ex.: só de segunda a sexta) ficam onde estavam;
    * só as posições das visíveis trocam entre si. Devolve false se a lista não confere.
@@ -131,8 +164,8 @@ const Tasks = (() => {
   }
 
   return {
-    PENDING, DONE, OVERDUE, DAY_ORDER, DAY_LABELS,
-    statusFor, forProfile, orderFor, reorder, toggle, forceComplete, describe,
+    PENDING, DONE, OVERDUE, DAY_ORDER, DAY_LABELS, BLOCKS,
+    statusFor, forProfile, blocksFor, orderFor, reorder, toggle, forceComplete, describe,
     isDayComplete, updateStar, weekStars,
   };
 })();

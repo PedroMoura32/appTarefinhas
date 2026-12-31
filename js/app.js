@@ -418,8 +418,7 @@
         : null,
 
       items.length
-        ? el('ul', { class: `task-list ${profile.layout === 'icons' ? 'icons' : 'text'}` },
-          items.map((item) => taskItem(item)))
+        ? taskArea(profile, today)
         : state.catalog.status === 'none'
           ? el('div', { class: 'empty', id: 'no-catalog' }, el('span', { 'aria-hidden': 'true' }, '📡'),
             'Ainda não consegui buscar as tarefas. Conecte à internet e abra o app de novo.')
@@ -427,6 +426,34 @@
     );
 
     show('tasks');
+  }
+
+  /**
+   * B3-06: tarefas em blocos Manhã → Tarde → Noite → A qualquer hora, com cabeçalho de ícone
+   * e cor (a Anna ainda não lê). Atrasadas num bloco vermelho próprio, no topo. Cada bloco é
+   * uma lista separada, então arrastar (B6-04) só troca tarefas dentro do mesmo bloco.
+   * Enquanto nenhuma tarefa da filha tem "periodo", a lista continua corrida como antes.
+   */
+  function taskArea(profile, today) {
+    const listClass = `task-list ${profile.layout === 'icons' ? 'icons' : 'text'}`;
+    const g = Tasks.blocksFor(state, profile.id, today);
+    if (!g.blocks) return el('ul', { class: listClass }, g.items.map((item) => taskItem(item)));
+
+    const block = (id, icon, label, items, emptyText) => {
+      const done = items.length > 0 && items.every((i) => i.status === Tasks.DONE);
+      return el('section', { class: `task-block block-${id}${done ? ' all-done' : ''}`, 'data-block': id },
+        el('h2', { class: 'block-head' },
+          el('span', { class: 'block-icon', 'aria-hidden': 'true' }, icon),
+          el('span', { class: 'block-label' }, label),
+          done ? el('span', { class: 'block-done', 'aria-label': 'tudo feito' }, '✅') : null),
+        items.length
+          ? el('ul', { class: listClass }, items.map((item) => taskItem(item)))
+          : el('p', { class: 'block-empty' }, emptyText));
+    };
+
+    return el('div', { class: 'task-blocks' },
+      g.overdue.length ? block('atrasadas', '⚠️', 'Ficou para trás', g.overdue, '') : null,
+      g.blocks.map((b) => block(b.id, b.icon, b.label, b.items, 'Nada por aqui hoje 🎈')));
   }
 
   /** B5-01: fileira com as estrelas da semana (segunda a domingo). */
@@ -951,6 +978,11 @@
         el('div', { class: 'row-title' }, task.title),
         el('div', { class: 'muted small' },
           task.type === 'fixed' ? `🔁 ${Tasks.describe(task)}` : `📅 ${Tasks.describe(task)}`,
+          // B3-06: período da tarefa, para o responsável ver o que falta etiquetar
+          el('span', { class: 'period-tag' }, (() => {
+            const b = Tasks.BLOCKS.find((x) => x.id === (task.period || 'qualquer'));
+            return ` · ${b.icon} ${task.period ? b.label : 'Sem período'}`;
+          })()),
           badge ? el('span', { class: `badge ${badge[1]}` }, badge[0]) : null),
         el('div', { class: 'muted small task-id' }, task.id)));
   }

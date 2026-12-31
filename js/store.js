@@ -111,6 +111,20 @@ const Store = (() => {
   }
 
   /** Uma tarefa do JSON no formato interno do app, ou a mensagem do problema. */
+  /**
+   * B3-06: período opcional ("manha", "tarde" ou "noite"), definido pelo Pedro no arquivo —
+   * nunca adivinhado pelo título. Sem o campo: tarefa "a qualquer hora". Valor inválido não
+   * derruba a tarefa: ela fica, sem período, e o problema aparece como aviso.
+   */
+  const PERIODS = ['manha', 'tarde', 'noite'];
+
+  function parsePeriod(raw, id) {
+    if (!('periodo' in raw) || raw.periodo === null || raw.periodo === '') return {};
+    const value = typeof raw.periodo === 'string' ? raw.periodo.trim().toLowerCase() : raw.periodo;
+    if (PERIODS.includes(value)) return { period: value };
+    return { warning: `"${id}": "periodo" deve ser "manha", "tarde" ou "noite" (veio ${JSON.stringify(raw.periodo)}); a tarefa ficou em "A qualquer hora"` };
+  }
+
   function parseTask(raw, profileId) {
     if (!isObject(raw)) return { problem: 'item que não é uma tarefa' };
     const id = typeof raw.id === 'string' ? raw.id.trim() : '';
@@ -120,7 +134,9 @@ const Store = (() => {
     const title = typeof raw.titulo === 'string' ? raw.titulo.trim() : '';
     if (!title) return { id, problem: `"${id}" está sem "titulo"` };
     const icon = typeof raw.icone === 'string' && raw.icone.trim() ? raw.icone.trim() : '⭐';
-    const base = { id, profileId, icon, title };
+    const { period, warning } = parsePeriod(raw, id);
+    const base = { id, profileId, icon, title, ...(period ? { period } : {}) };
+    const ok = (task) => (warning ? { task, warning } : { task });
 
     if ('inicio' in raw || 'fim' in raw) {
       const start = raw.inicio;
@@ -129,14 +145,14 @@ const Store = (() => {
         return { id, problem: `"${id}": "inicio" e "fim" precisam estar no formato AAAA-MM-DD` };
       }
       if (end < start) return { id, problem: `"${id}": o "fim" está antes do "inicio"` };
-      return { task: { ...base, type: 'once', start, end } };
+      return ok({ ...base, type: 'once', start, end });
     }
 
     const days = parseDays(raw.dias);
     if (!days) {
       return { id, problem: `"${id}": "dias" deve ser "todos", "seg-sex", "fim-de-semana" ou uma lista como ["seg", "qua"]` };
     }
-    return { task: { ...base, type: 'fixed', days } };
+    return ok({ ...base, type: 'fixed', days });
   }
 
   /**
@@ -174,6 +190,7 @@ const Store = (() => {
         if (r.problem) { problems.push(r.problem); continue; }
         if (seen.has(r.task.id)) { problems.push(`id repetido: "${r.task.id}" (só a primeira vale)`); continue; }
         seen.add(r.task.id);
+        if (r.warning) problems.push(r.warning);
         keepIds.add(r.task.id);
         tasks.push(r.task);
       }
@@ -446,7 +463,7 @@ const Store = (() => {
   }
 
   return {
-    load, save, parseCatalog, useCatalog, refreshTasks, TASKS_URL,
+    load, save, parseCatalog, useCatalog, refreshTasks, TASKS_URL, PERIODS,
     ANIMALS, NAME_MAX, AVATARS, COLORS, validateProfile, updateProfile,
   };
 })();

@@ -23,6 +23,7 @@ node tests/run-all.mjs
 | Arquivo | O que cobre |
 | --- | --- |
 | `regressao-geral.mjs` | Caminho principal: perfis, senha errada/certa, marcar e desmarcar, recarregar e continuar marcado, Anna presa no perfil, Laura abrindo a Anna, listas isoladas, área parental só com PIN. **Rode depois de qualquer mudança.** |
+| `periodos.mjs` | B3-06: campo `periodo` (válido, vazio, ausente, inválido vira aviso sem sumir com a tarefa) e blocos Manhã → Tarde → Noite → A qualquer hora; atrasadas no bloco do topo; arrasto só dentro do bloco; ✅ no bloco feito; estrela do dia; lista corrida quando ninguém tem período. |
 | `regras.mjs` | Regras sem navegador (rápido): fixa/avulsa/atrasada, edição de perfis, persistência e dados corrompidos. |
 | `catalogo.mjs` | B3-05, sem navegador: o `data/tarefas.json` de verdade está válido (IDs únicos no padrão perfil-tarefa), formato do arquivo, itens com erro pulados, junção com as marcações pelo ID, limpeza das órfãs, migração de quem tinha tarefas no localStorage e download que falha. |
 | `pwa.mjs` | Bloco B2: botão voltar do Android, service worker e offline (inclusive as tarefas), `data/tarefas.json` como "rede primeiro", tela de erro amigável. |

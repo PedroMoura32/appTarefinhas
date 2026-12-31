@@ -36,6 +36,14 @@ Atualizado em: 31/12/2026
 
 ## Concluído
 
+### B3-06 · Tarefas em blocos Manhã, Tarde e Noite, com período definido no arquivo
+- Bloco: B3 · Área do responsável
+- Prioridade: Média
+- Por que B3: o centro da mudança é um campo novo que o responsável escreve no `data/tarefas.json` (continuação do B3-05); os blocos na tela são a consequência dele
+- Pronto quando: cada tarefa aceita `"periodo"` opcional ("manha", "tarde" ou "noite"), definido só pelo Pedro e nunca adivinhado pelo título; valor inválido vira aviso e a tarefa fica; tarefa sem período vai para o bloco final "A qualquer hora"; a tela da filha mostra os blocos sempre na ordem Manhã → Tarde → Noite → A qualquer hora, com cabeçalho de ícone e cor; dentro do bloco vale a ordem atual; as atrasadas continuam em destaque; senhas, fixa/avulsa/atrasada, estrela do dia e confete seguem funcionando; README explica o campo
+- Nota: 31/12/2026 — decisões do Pedro: atrasadas num bloco vermelho próprio "⚠️ Ficou para trás" no topo; Manhã, Tarde e Noite sempre aparecem (vazios mostram "Nada por aqui hoje 🎈"); "A qualquer hora" só quando tem tarefa no dia; enquanto nenhuma tarefa da filha tem período, a lista continua corrida como antes (decidido pelo arquivo, não pelo dia, para a tela não alternar de um dia para o outro)
+- Nota: `parsePeriod` em `js/store.js` (vazio ou sem campo = sem período, sem aviso; aceita maiúsculas e espaços), `Tasks.BLOCKS` e `Tasks.blocksFor` em `js/tasks.js`, `taskArea` em `js/app.js`. Cada bloco é uma lista própria, então o arrasto (B6-04) só troca dentro do bloco; bloco todo feito ganha ✅; a área do responsável mostra o período de cada tarefa ("Sem período" nas que faltam). Todas as tarefas do `data/tarefas.json` ganharam `"periodo": ""` para o Pedro preencher. Testes em `tests/periodos.mjs`. Publicado como v18
+
 ### B5-05 · Minijogo de repetir a sequência de bichinhos (perfil da Isabela)
 - Bloco: B5 · Versão 2
 - Prioridade: Baixa
