@@ -64,6 +64,16 @@ Cuidados:
 - Se o arquivo inteiro ficar inválido (uma vírgula ou aspas faltando), o app ignora a versão nova e continua com a última que funcionou, também com aviso na Área do Responsável. Para conferir antes do commit: `node tests/catalogo.mjs`.
 - Sem internet, o app usa a última versão do arquivo que conseguiu baixar.
 
+## Conta da família (Firebase)
+
+Desde a v21 o app usa o Firebase (projeto `tarefinhas-7f191`) para o login. Por enquanto só o login: tarefas e marcações continuam como antes, e passam para a nuvem nas próximas fases (bloco B7 do Kanban).
+
+- **Uma conta só para a família** (e-mail e senha), criada no console do Firebase em Authentication → Usuários. O app não deixa criar nem excluir conta.
+- **Cada aparelho entra uma vez** e fica logado, mesmo fechando o app ou sem internet. As crianças nunca veem o login. Na área do responsável, o cartão "Conta da família" mostra o e-mail conectado e tem o botão "Sair da conta".
+- **A config web** está em `js/firebase-config.js`. Ela não é segredo. Chave de conta de serviço, `.env` e afins **nunca** entram no Git (`.gitignore`).
+- **O SDK** (versão compat 13.5.1) fica em `vendor/firebase/` e é guardado pelo service worker, para abrir sem internet.
+- **O Firestore** foi criado em São Paulo, em modo de produção (tudo bloqueado até as regras da conta da família entrarem).
+
 ## Minijogo da Isabela
 
 O perfil da Isabela abre direto um minijogo, sem lista de tarefas. A sequência de bichinhos aparece em cima e os campos logo abaixo, um sob o outro; ela toca nos bichinhos do painel da senha para copiar a mesma ordem. Acerto deixa o campo verde e libera o próximo; erro dá uma piscada vermelha e um som curto, e ela tenta de novo (sem pontos e sem travar).
@@ -92,7 +102,10 @@ data/tarefas.json     as tarefas de cada filha (edite aqui)
 js/store.js           estado do aparelho (localStorage) e leitura do data/tarefas.json
 js/tasks.js           regras: fixa, avulsa e atrasada
 js/game.js            minijogo de repetir os bichinhos (perfil da Isabela)
-js/app.js             telas, senha, bloqueio por inatividade, botão voltar
+js/app.js             telas, senha, bloqueio por inatividade, botão voltar, login da família
+js/cloud.js           login da conta da família no Firebase (B7)
+js/firebase-config.js config web do Firebase (não é segredo)
+vendor/firebase/      SDK do Firebase (compat), servido pelo próprio site
 js/pwa.js             service worker e botão "Instalar app"
 sw.js                 cache offline + checagem diária de atualização
 manifest.webmanifest  instalação como app

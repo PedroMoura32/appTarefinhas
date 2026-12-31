@@ -25,11 +25,6 @@ Atualizado em: 31/12/2026
 
 ## Backlog
 
-### B7-01 · Fundação Firebase: projeto, SDK e login da família
-- Bloco: B7 · Nuvem (Firebase)
-- Prioridade: Alta
-- Pronto quando: existe um projeto Firebase com Firestore e Authentication (e-mail/senha) ativos; o SDK é carregado no app e a config web está no código; a conta única da família faz login uma vez por aparelho e a sessão persiste (as crianças nunca veem tela de login); o app continua funcionando exatamente como hoje; testes passando
-
 ### B7-02 · Tarefas vindas do Firestore
 - Bloco: B7 · Nuvem (Firebase)
 - Prioridade: Alta
@@ -66,6 +61,13 @@ Atualizado em: 31/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B7-01 · Fundação Firebase: projeto, SDK e login da família
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Alta
+- Pronto quando: existe um projeto Firebase com Firestore e Authentication (e-mail/senha) ativos; o SDK é carregado no app e a config web está no código; a conta única da família faz login uma vez por aparelho e a sessão persiste (as crianças nunca veem tela de login); o app continua funcionando exatamente como hoje; testes passando
+- Nota: 31/12/2026 — projeto `tarefinhas-7f191` (plano Spark, sem Gemini e sem Analytics); login por e-mail/senha com criação e exclusão de conta pelo app desligadas (só o console cria a conta, já criada pelo Pedro); Firestore em southamerica-east1, modo de produção (tudo bloqueado; as regras com o UID da conta entram na fase 2/B7-06)
+- Nota: SDK compat 13.5.1 em `vendor/firebase/` (no PRECACHE, abre offline; só app + auth por enquanto, o Firestore entra no B7-02); config em `js/firebase-config.js`; `js/cloud.js` cuida do login; tela `view-login` aparece só sem conta no aparelho; cartão "Conta da família" com "Sair da conta" na área do responsável; se o SDK não carregar, o app segue só com os dados do aparelho. Testes usam um Firebase de mentira (`tests/lib/fake-firebase.js`), novo `tests/login.mjs`. Publicado como v21
 
 ### B6-08 · Logo do bichinho com o nome na tela inicial
 - Bloco: B6 · Ajustes visuais

@@ -21,7 +21,7 @@
    novo a cada abertura e guarda a cópia para quando estiver offline.
    ============================================================ */
 
-const VERSION = 'v20';
+const VERSION = 'v21';
 const CACHE_PREFIX = 'tarefinhas-';
 const CACHE = CACHE_PREFIX + VERSION;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // não verifica de novo antes de 1 dia
@@ -39,6 +39,10 @@ const PRECACHE = [
   'js/tasks.js',
   'js/game.js',
   'js/confetti.js',
+  'js/cloud.js',
+  'js/firebase-config.js',
+  'vendor/firebase/firebase-app-compat.js',
+  'vendor/firebase/firebase-auth-compat.js',
   'js/app.js',
   'js/pwa.js',
   'data/tarefas.json',

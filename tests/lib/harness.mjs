@@ -23,7 +23,7 @@
    ============================================================ */
 
 import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -35,6 +35,12 @@ export const REPO_ROOT = resolve(HERE, '..', '..');
 /** O app aberto direto do arquivo (sem servidor): não consegue baixar as tarefas. */
 export const FILE_URL = pathToFileURL(join(REPO_ROOT, 'index.html')).href;
 const CATALOG_PATH = '/data/tarefas.json';
+// B7-01: Firebase de mentira no lugar do SDK de verdade (ver lib/fake-firebase.js).
+const FAKE_FIREBASE = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fake-firebase.js'), 'utf8');
+const FIREBASE_ROUTES = {
+  '/vendor/firebase/firebase-app-compat.js': FAKE_FIREBASE,
+  '/vendor/firebase/firebase-auth-compat.js': '/* fake: tudo está em firebase-app-compat.js */',
+};
 
 // Windows: caminho padrão do Chrome. Ajuste com a variável CHROME_PATH se o seu for outro.
 const CHROME_PATH = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -66,7 +72,8 @@ async function getWsUrl(port) {
 
 /**
  * Sobe um Chrome headless, conecta via CDP e chama fn(b) com os utilitários abaixo.
- * opts: { width, height, mobile, shotsDir, catalogo (objeto/texto; null = 404) }
+ * opts: { width, height, mobile, shotsDir, catalogo (objeto/texto; null = 404),
+ *         realFirebase (true = SDK de verdade em vendor/; padrão: lib/fake-firebase.js) }
  */
 export async function withBrowser(fn, opts = {}) {
   const port = 9500 + Math.floor(Math.random() * 400);
@@ -76,7 +83,7 @@ export async function withBrowser(fn, opts = {}) {
   const shotsDir = opts.shotsDir || join(REPO_ROOT, 'tests', '.shots');
   const profileDir = mkdtempSync(join(tmpdir(), 'tarefinhas-test-'));
   const toText = (c) => (c === null ? null : typeof c === 'string' ? c : catalogoTexto(c));
-  const server = await serve(undefined, { [CATALOG_PATH]: toText('catalogo' in opts ? opts.catalogo : undefined) });
+  const server = await serve(undefined, { ...(opts.realFirebase ? {} : FIREBASE_ROUTES), [CATALOG_PATH]: toText('catalogo' in opts ? opts.catalogo : undefined) });
 
   const chrome = spawn(CHROME_PATH, [
     '--headless=new', `--remote-debugging-port=${port}`, '--no-first-run', '--disable-gpu',
@@ -184,6 +191,7 @@ export async function withBrowser(fn, opts = {}) {
       consoleErrors, port, server,
       /** Troca o data/tarefas.json servido (objeto, texto ou null para 404). */
       setCatalog: (c) => server.setRoute(CATALOG_PATH, toText(c)),
+      setRoute: (path, body) => server.setRoute(path, body),
     };
     await fn(b);
   } finally {

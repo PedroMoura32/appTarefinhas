@@ -17,7 +17,7 @@
 
   // ---------- Infra ----------
 
-  const VIEWS = ['home', 'unlock', 'tasks', 'game', 'parent', 'secret', 'profile'];
+  const VIEWS = ['home', 'login', 'unlock', 'tasks', 'game', 'parent', 'secret', 'profile'];
 
   function show(name) {
     const target = document.getElementById(`view-${name}`);
@@ -164,7 +164,65 @@
       }),
     }, avatar(p, 'profile-avatar'), el('span', { class: 'profile-name' }, label(p)))));
 
+    // B7-01: aparelho ainda sem a conta da família -> tela de login no lugar da inicial.
+    if (Cloud.needsLogin()) {
+      showLogin();
+      return;
+    }
     show('home');
+  }
+
+  // ---------- Login da conta da família (B7-01) ----------
+
+  let loginBusy = false;
+
+  function showLogin() {
+    const error = document.getElementById('login-error');
+    if (currentView !== 'login') { error.hidden = true; error.textContent = ''; }
+    show('login');
+  }
+
+  document.getElementById('login-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (loginBusy) return;
+    const email = document.getElementById('login-email');
+    const password = document.getElementById('login-password');
+    const error = document.getElementById('login-error');
+    const button = document.getElementById('login-submit');
+    if (!email.value.trim() || !password.value) {
+      error.textContent = 'Preencha o e-mail e a senha.';
+      error.hidden = false;
+      return;
+    }
+    loginBusy = true;
+    button.disabled = true;
+    button.textContent = 'Entrando…';
+    error.hidden = true;
+    Cloud.signIn(email.value, password.value)
+      .then(() => { password.value = ''; }) // a troca de tela vem pelo Cloud.onChange
+      .catch((err) => {
+        error.textContent = Cloud.messageFor(err);
+        error.hidden = false;
+      })
+      .finally(() => {
+        loginBusy = false;
+        button.disabled = false;
+        button.textContent = 'Entrar';
+      });
+  });
+
+  Cloud.onChange(() => {
+    if (Cloud.needsLogin()) {
+      if (currentView !== 'login') goHome(); // saiu da conta: volta para o login
+    } else if (currentView === 'login') {
+      goHome();
+    } else if (currentView === 'parent') {
+      renderParent(); // mostra o e-mail da conta
+    }
+  });
+
+  function signOutFamily() {
+    Cloud.signOut().catch((err) => console.warn('[Tarefinhas] Falha ao sair da conta', err));
   }
 
   /** "Chame Laura ou o responsável para colocar a senha": quem, entre as filhas, tem chave de nível >= minLevel. */
@@ -787,9 +845,30 @@
           p.secret.type === 'none'
             ? null
             : el('button', { type: 'button', class: 'btn', onclick: () => openSecretEditor(p) }, 'Trocar')))),
+
+      familyAccountCard(),
     );
 
     show('parent');
+  }
+
+  /** B7-01: qual conta da família está ligada neste aparelho, com opção de sair. */
+  function familyAccountCard() {
+    const cloud = Cloud.state();
+    if (!cloud.available) {
+      return el('section', { class: 'card', id: 'family-account' },
+        el('h2', {}, 'Conta da família'),
+        el('p', { class: 'muted' }, 'Sem conexão com a nuvem agora. O app segue com os dados deste aparelho.'));
+    }
+    if (!cloud.user) return null;
+    return el('section', { class: 'card', id: 'family-account' },
+      el('h2', {}, 'Conta da família'),
+      el('div', { class: 'row compact' },
+        el('div', { class: 'row-main' },
+          el('div', { class: 'muted small' }, 'Este aparelho está conectado como'),
+          el('div', { class: 'row-title account-email' }, cloud.user.email)),
+        el('div', { class: 'row-actions' },
+          el('button', { type: 'button', class: 'btn', id: 'family-signout', onclick: signOutFamily }, 'Sair da conta'))));
   }
 
   // ---------- Editar nome, avatar e cor (B3-04) ----------
@@ -1206,6 +1285,7 @@
   document.getElementById('footer-year').textContent = String(new Date().getFullYear());
   document.getElementById('app-version').textContent = typeof APP_VERSION === 'string' ? APP_VERSION : '';
 
+  Cloud.init(); // B7-01: o aviso de "quem está logado" chega logo depois e pode trocar para o login
   goHome();
   refreshTasks(); // a cada abertura do app
 })();

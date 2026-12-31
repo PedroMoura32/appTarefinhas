@@ -94,6 +94,39 @@
       </footer>
     </section>
 
+    <!-- B7-01: login da conta da família. Aparece só uma vez por aparelho; depois a sessão fica salva. -->
+    <section id="view-login" class="view" hidden>
+      <header class="home-head">
+        <div class="logo" aria-label="Tarefinhas">
+          <svg class="logo-mark" width="46" height="46" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="2" y="2" width="60" height="60" rx="18" fill="#a9c1ff"/>
+            <ellipse cx="22" cy="24" rx="8" ry="11" fill="#7f9cf0"/>
+            <ellipse cx="42" cy="24" rx="8" ry="11" fill="#7f9cf0"/>
+            <circle cx="32" cy="34" r="16" fill="#ffffff"/>
+            <circle cx="26.5" cy="32" r="2.6" fill="#3b3340"/>
+            <circle cx="37.5" cy="32" r="2.6" fill="#3b3340"/>
+            <ellipse cx="32" cy="38.5" rx="3.4" ry="2.4" fill="#3b3340"/>
+            <path d="M32 40.9 v3" stroke="#3b3340" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="logo-word">Tarefinhas</span>
+        </div>
+        <h1>Entrar com a conta da família</h1>
+        <p class="muted">Só os pais fazem isso, uma vez em cada aparelho.</p>
+      </header>
+      <form id="login-form" class="card login-card" novalidate>
+        <label class="field">
+          <span class="field-label">E-mail</span>
+          <input id="login-email" class="input" type="email" name="email" autocomplete="username" inputmode="email" required>
+        </label>
+        <label class="field">
+          <span class="field-label">Senha</span>
+          <input id="login-password" class="input" type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <p id="login-error" class="login-error" role="alert" hidden></p>
+        <button id="login-submit" type="submit" class="btn primary login-btn">Entrar</button>
+      </form>
+    </section>
+
     <!-- Senha de figuras / PIN (RF02) -->
     <section id="view-unlock" class="view" hidden></section>
 
@@ -115,12 +148,16 @@
 
   <div id="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="vendor/firebase/firebase-app-compat.js"></script>
+  <script src="vendor/firebase/firebase-auth-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
   <script src="js/version.js"></script>
   <script src="js/util.js"></script>
   <script src="js/store.js"></script>
   <script src="js/tasks.js"></script>
   <script src="js/game.js"></script>
   <script src="js/confetti.js"></script>
+  <script src="js/cloud.js"></script>
   <script src="js/app.js"></script>
   <script src="js/pwa.js"></script>
 </body>

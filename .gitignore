@@ -4,3 +4,12 @@ Thumbs.db
 *.log
 .vscode/
 tests/.shots/
+
+# B7: segredos do Firebase NUNCA vão para o Git (a config web em js/firebase-config.js não é segredo)
+.env
+.env.*
+serviceAccount*.json
+*-firebase-adminsdk-*.json
+.firebase/
+firebase-debug.log
+firestore-debug.log
