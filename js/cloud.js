@@ -166,10 +166,35 @@ const Cloud = (() => {
     return db.collection(TASKS).doc(id).delete();
   }
 
+  // ---------- Perfis e senhas (B7-05) ----------
+
+  const PROFILES = 'perfis';
+
+  /** Escuta os perfis em tempo real: onDocs([{ _id, ...campos }]); lista vazia = ainda não sincronizados. */
+  function watchProfiles(onDocs, onError) {
+    return db.collection(PROFILES).onSnapshot(
+      (snap) => onDocs(snap.docs.map((d) => ({ ...d.data(), _id: d.id }))),
+      onError,
+    );
+  }
+
+  /** Um perfil (substitui o documento inteiro: nome, avatar, cor e senha andam juntos). */
+  function saveProfile(id, doc) {
+    return db.collection(PROFILES).doc(id).set(doc);
+  }
+
+  /** "Usar os perfis e senhas deste aparelho em todos": grava todos de uma vez. */
+  function uploadProfiles(docs) {
+    const batch = db.batch();
+    Object.entries(docs).forEach(([id, doc]) => batch.set(db.collection(PROFILES).doc(id), doc));
+    return batch.commit();
+  }
+
   return {
     init, state, needsLogin, signIn, signOut, onChange, messageFor,
     hasTasks, watchTasks, importTasksOnce,
     watchMarks, saveMark, uploadMarks,
     saveTask, deleteTask,
+    watchProfiles, saveProfile, uploadProfiles,
   };
 })();

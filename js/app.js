@@ -214,8 +214,8 @@
   });
 
   Cloud.onChange(() => {
-    if (Cloud.hasTasks()) { startCloudTasks(); startCloudMarks(); }
-    else { stopCloudTasks(); stopCloudMarks(); }
+    if (Cloud.hasTasks()) { startCloudTasks(); startCloudMarks(); startCloudProfiles(); }
+    else { stopCloudTasks(); stopCloudMarks(); stopCloudProfiles(); }
     if (Cloud.needsLogin()) {
       if (currentView !== 'login') goHome(); // saiu da conta: volta para o login
     } else if (currentView === 'login') {
@@ -884,7 +884,16 @@
           el('div', { class: 'muted small' }, 'Este aparelho está conectado como'),
           el('div', { class: 'row-title account-email' }, cloud.user.email)),
         el('div', { class: 'row-actions' },
-          el('button', { type: 'button', class: 'btn', id: 'family-signout', onclick: signOutFamily }, 'Sair da conta'))));
+          el('button', { type: 'button', class: 'btn', id: 'family-signout', onclick: signOutFamily }, 'Sair da conta'))),
+      // B7-05: perfis e senhas
+      Cloud.hasTasks()
+        ? (profilesInCloud
+          ? el('p', { class: 'muted small', id: 'profiles-sync' }, '🔄 Perfis e senhas iguais em todos os aparelhos.')
+          : el('div', { id: 'profiles-sync' },
+            el('p', { class: 'help' }, 'Perfis e senhas ainda estão separados em cada aparelho. Aperte no aparelho que tem os valores certos:'),
+            el('button', { type: 'button', class: 'btn primary', id: 'profiles-upload', onclick: useThisDeviceProfiles },
+              'Usar os perfis e senhas deste aparelho em todos')))
+        : null);
   }
 
   // ---------- Editar nome, avatar e cor (B3-04) ----------
@@ -963,6 +972,7 @@
     }
     const profile = Store.updateProfile(state, d.id, d);
     persist();
+    sendProfile(d.id); // B7-05
     session.profileDraft = null;
     toast(`Perfil de ${profile.name} salvo.`);
     renderParent();
@@ -1088,6 +1098,7 @@
     }
     profile.secret.value = s.type === 'pin' ? typed.join('') : [...typed];
     persist();
+    sendProfile(profile.id); // B7-05
     session.secretEdit = null;
     toast(s.type === 'pin' ? 'PIN trocado.' : `Senha de ${profile.name} trocada.`);
     renderParent();
@@ -1464,6 +1475,57 @@
     if (drag) return; // não redesenha a lista no meio de um arrasto
     if (currentView === 'tasks' && session.current) renderTasks();
     else if (currentView === 'parent') renderParent();
+  }
+
+  // ---------- Perfis e senhas sincronizados (B7-05) ----------
+  // Até alguém apertar "Usar os perfis e senhas deste aparelho em todos", a coleção "perfis"
+  // fica vazia e cada aparelho continua com os seus. Depois disso, todos seguem a nuvem e
+  // cada edição (nome, avatar, cor, senha, PIN) vai para lá. Tentativas erradas e a trava
+  // de 30 s continuam por aparelho.
+
+  let stopProfilesWatch = null;
+  let profilesInCloud = false;
+
+  function startCloudProfiles() {
+    if (stopProfilesWatch || !Cloud.hasTasks()) return;
+    stopProfilesWatch = Cloud.watchProfiles((docs) => {
+      const wasInCloud = profilesInCloud;
+      profilesInCloud = docs.length > 0;
+      const changed = profilesInCloud && Store.applyCloudProfiles(state, docs);
+      if (changed) persist();
+      if (!changed && wasInCloud === profilesInCloud) return;
+      // Não tira ninguém do meio de uma senha ou edição: só redesenha telas "paradas".
+      if (currentView === 'home') goHome();
+      else if (currentView === 'parent') renderParent();
+    }, (err) => {
+      console.warn('[Tarefinhas] Não consegui ler os perfis da nuvem; seguindo com os deste aparelho.', err);
+      stopProfilesWatch = null;
+    });
+  }
+
+  function stopCloudProfiles() {
+    if (stopProfilesWatch) stopProfilesWatch();
+    stopProfilesWatch = null;
+    profilesInCloud = false;
+  }
+
+  /** Depois de editar um perfil ou senha: manda para a nuvem, se os perfis já estão lá. */
+  function sendProfile(profileId) {
+    if (!Cloud.hasTasks() || !profilesInCloud) return;
+    Cloud.saveProfile(profileId, Store.profileDoc(state, profileId)).catch((err) => {
+      console.warn('[Tarefinhas] Não consegui enviar o perfil para a nuvem', err);
+      toast('Salvo neste aparelho, mas não consegui enviar para os outros. Tente de novo.');
+    });
+  }
+
+  function useThisDeviceProfiles() {
+    if (!window.confirm('Os nomes, avatares, cores, senhas de bichinhos e o PIN deste aparelho vão valer em todos os aparelhos da família. Continuar?')) return;
+    Cloud.uploadProfiles(Store.profileDocsFromState(state))
+      .then(() => toast('Pronto! Perfis e senhas iguais em todos os aparelhos.'))
+      .catch((err) => {
+        console.warn('[Tarefinhas] Não consegui enviar os perfis', err);
+        toast('Não consegui enviar os perfis. Tente de novo.');
+      });
   }
 
   // ---------- Marcações e estrelas sincronizadas (B7-03) ----------

@@ -25,11 +25,6 @@ Atualizado em: 31/12/2026
 
 ## Backlog
 
-### B7-05 · Perfis no Firestore (opcional)
-- Bloco: B7 · Nuvem (Firebase)
-- Prioridade: Baixa
-- Pronto quando: nome, avatar, cor e senha de figuras dos perfis ficam no banco, editáveis e sincronizados entre aparelhos; a hierarquia das três chaves continua intacta; testes passando
-
 ### B7-06 · Trancar o banco e funcionar offline
 - Bloco: B7 · Nuvem (Firebase)
 - Prioridade: Alta
@@ -46,6 +41,13 @@ Atualizado em: 31/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B7-05 · Perfis no Firestore (opcional)
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Baixa
+- Pronto quando: nome, avatar, cor e senha de figuras dos perfis ficam no banco, editáveis e sincronizados entre aparelhos; a hierarquia das três chaves continua intacta; testes passando
+- Nota: 31/12/2026 — pedido do Pedro depois de trocar o PIN no tablet e não refletir no navegador. Decisões dele: sincroniza tudo, inclusive o PIN do responsável; o ponto de partida é um botão ("Usar os perfis e senhas deste aparelho em todos", na Conta da família), não o primeiro aparelho que abrir. Firestore `perfis/{id}` = { nome, avatar, cor, senha } (Isabela sem senha); papel, nível, layout, modo e tipo de senha seguem do código. Tentativas erradas e trava de 30 s continuam por aparelho
+- Nota: até o botão, a coleção fica vazia e cada aparelho segue com os seus; depois, editar perfil ou trocar senha/PIN sobe na hora e os outros aparelhos aplicam em segundos (sem tirar ninguém do meio de uma senha). Campo inválido na nuvem é ignorado. Testes: `tests/nuvem-perfis.mjs` (mutação conferida). Publicado como v26
 
 ### B7-04 · Formulário de tarefas de volta na área do responsável
 - Bloco: B7 · Nuvem (Firebase)

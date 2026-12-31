@@ -43,7 +43,7 @@ Na tela de cada filha as tarefas aparecem em blocos, sempre nesta ordem: **☀�
 
 ## Conta da família (Firebase)
 
-Desde a v21 o app usa o Firebase (projeto `tarefinhas-7f191`): login (v21), tarefas (v23), marcações e estrelas (v24) e o formulário de tarefas (v25) já estão na nuvem. Ver o bloco B7 do Kanban.
+Desde a v21 o app usa o Firebase (projeto `tarefinhas-7f191`): login (v21), tarefas (v23), marcações e estrelas (v24), formulário de tarefas (v25) e perfis e senhas (v26) já estão na nuvem. Ver o bloco B7 do Kanban.
 
 - **Uma conta só para a família** (e-mail e senha), criada no console do Firebase em Authentication → Usuários. O app não deixa criar nem excluir conta.
 - **Cada aparelho entra uma vez** e fica logado, mesmo fechando o app ou sem internet. As crianças nunca veem o login. Na área do responsável, o cartão "Conta da família" mostra o e-mail conectado e tem o botão "Sair da conta".
@@ -52,6 +52,7 @@ Desde a v21 o app usa o Firebase (projeto `tarefinhas-7f191`): login (v21), tare
 - **O Firestore** fica em São Paulo. As regras (cópia em `firestore.rules`) só deixam a conta da família (pelo UID) ler e gravar; qualquer outro acesso é negado.
 - **Tarefas em tempo real** (v23): o app escuta a coleção `tarefas`. Uma mudança no console aparece em segundos em todos os aparelhos abertos. Sem conexão, o app usa a última lista guardada.
 - **Marcações e estrelas sincronizadas** (v24): o que cada filha marca ou desmarca, e a estrela do dia, vão para o Firestore e aparecem em segundos nos outros aparelhos. Os dados ficam em `dias/{perfil}_{AAAA-MM-DD}` (fixas marcadas no dia e a estrela) e `avulsas/{perfil}` (avulsas concluídas). Cada aparelho escuta só as últimas 2 semanas. A gravação é campo a campo, então dois aparelhos marcando ao mesmo tempo não apagam um ao outro. Na área do responsável, cada filha mostra "✅ X de Y feitas hoje" e as tarefas feitas ganham o selo "Feita hoje". A regra de atrasada não mudou: a criança não marca, só o responsável conclui. Na primeira abertura sincronizada, cada aparelho envia o que já tinha marcado (só soma, nunca apaga).
+- **Perfis e senhas sincronizados** (v26): nome, avatar e cor das filhas, as senhas de bichinhos e o PIN do responsável ficam em `perfis/{id}`. Para começar, aperte **Área do Responsável → Conta da família → "Usar os perfis e senhas deste aparelho em todos"** no aparelho que tem os valores certos; até lá cada aparelho fica com os seus. Depois, qualquer troca feita em um aparelho vale em todos, em segundos. As tentativas erradas e a trava de 30 s continuam por aparelho. As senhas ficam no banco, que só a conta da família lê.
 
 ## Minijogo da Isabela
 
@@ -68,7 +69,7 @@ São 10 sequências: 2, 3, 4, 5 e 6 bichinhos, duas vezes cada, sempre com bichi
 | Isabela (3) | sem senha própria | Abre com a senha da Laura ou do responsável; sai sozinha para a tela inicial |
 | Responsável | PIN `1234` | Tudo, inclusive a área parental |
 
-Troque as senhas logo no primeiro uso, pela **Área do responsável → Senhas**. Nome, avatar e cor de cada filha também se editam por lá (**Perfis → ✏️**). Os padrões só valem na primeira execução; depois disso vale o que está salvo no aparelho (`localStorage`). O aparelho guarda só perfis, senhas, marcações, estrelas e a ordem em que cada filha arrumou a própria lista; as tarefas, marcações e estrelas também ficam na nuvem (veja "Conta da família").
+Troque as senhas logo no primeiro uso, pela **Área do responsável → Senhas**. Nome, avatar e cor de cada filha também se editam por lá (**Perfis → ✏️**). Os padrões só valem na primeira execução; depois disso vale o que está salvo no aparelho (`localStorage`) e, depois de sincronizar os perfis (v26), o que está na nuvem. O aparelho guarda só perfis, senhas, marcações, estrelas e a ordem em que cada filha arrumou a própria lista; as tarefas, marcações e estrelas também ficam na nuvem (veja "Conta da família").
 
 ## Estrutura
 

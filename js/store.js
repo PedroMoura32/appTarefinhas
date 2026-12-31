@@ -656,6 +656,48 @@ const Store = (() => {
     return null;
   }
 
+  // ---------- Perfis e senhas na nuvem (B7-05) ----------
+  // Firestore: perfis/{idDoPerfil} = { nome, avatar, cor, senha } (senha: lista de 3 bichinhos
+  // ou PIN de 4 dígitos; a Isabela, sem senha própria, não tem "senha"). Papel, nível, layout,
+  // modo e o tipo de senha continuam vindo do código (syncProfileRules).
+
+  /** Documentos de todos os perfis, como estão neste aparelho (o botão "usar os deste aparelho"). */
+  function profileDocsFromState(state) {
+    const docs = {};
+    for (const p of state.profiles) {
+      const doc = { nome: p.name, avatar: p.avatar, cor: p.color };
+      if (p.secret.type === 'figures') doc.senha = [...p.secret.value];
+      else if (p.secret.type === 'pin') doc.senha = String(p.secret.value);
+      docs[p.id] = doc;
+    }
+    return docs;
+  }
+
+  /** Um perfil no formato da nuvem (depois de editar nome/avatar/cor ou a senha). */
+  function profileDoc(state, profileId) {
+    return profileDocsFromState({ profiles: state.profiles.filter((p) => p.id === profileId) })[profileId];
+  }
+
+  /**
+   * Aplica os perfis vindos da nuvem (docs = [{ _id, nome, avatar, cor, senha }]).
+   * Campo inválido é ignorado (fica o do aparelho). Devolve true se mudou algo.
+   */
+  function applyCloudProfiles(state, docs) {
+    const before = JSON.stringify(state.profiles);
+    for (const doc of docs) {
+      const p = isObject(doc) && state.profiles.find((x) => x.id === doc._id);
+      if (!p) continue;
+      const name = typeof doc.nome === 'string' ? doc.nome.trim() : '';
+      if (name && name.length <= NAME_MAX) p.name = name;
+      if (typeof doc.avatar === 'string' && doc.avatar.trim()) p.avatar = doc.avatar;
+      if (typeof doc.cor === 'string' && /^#[0-9a-f]{6}$/i.test(doc.cor)) p.color = doc.cor;
+      if (p.secret.type === 'figures' && Array.isArray(doc.senha) && doc.senha.length === 3
+        && doc.senha.every((a) => ANIMALS.includes(a))) p.secret.value = [...doc.senha];
+      if (p.secret.type === 'pin' && typeof doc.senha === 'string' && /^\d{4}$/.test(doc.senha)) p.secret.value = doc.senha;
+    }
+    return JSON.stringify(state.profiles) !== before;
+  }
+
   /** Aplica um rascunho já validado ao perfil. */
   function updateProfile(state, profileId, draft) {
     const profile = state.profiles.find((p) => p.id === profileId);
@@ -670,6 +712,7 @@ const Store = (() => {
     docsFromCatalog, catalogFromDocs, catalogSource,
     marksFrom, applyCloudMarks, localMarksForCloud, MARKS_WINDOW_DAYS,
     TITLE_MAX, validateTaskDraft, taskDocFromDraft, newTaskId,
+    profileDocsFromState, profileDoc, applyCloudProfiles,
     ANIMALS, NAME_MAX, AVATARS, COLORS, validateProfile, updateProfile,
   };
 })();

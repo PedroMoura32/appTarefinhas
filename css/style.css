@@ -624,6 +624,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 
 .form-actions { display: flex; gap: 12px; margin-top: 8px; }
 .new-task-btn { width: 100%; height: 52px; margin: 4px 0 8px; font-size: 1.05rem; } /* B7-04 */
+#profiles-upload { width: 100%; height: 52px; } /* B7-05 */
 .form-actions .btn { flex: 1; height: 56px; font-size: 1.1rem; }
 
 /* ---------- Aviso flutuante ---------- */
