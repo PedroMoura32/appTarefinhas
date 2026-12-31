@@ -1,31 +1,27 @@
-/* B7-02: tarefas vindas do Firestore (coleção "tarefas", um documento por tarefa).
-   Regras no Node (conversão arquivo <-> documentos) e o app de verdade com o
-   Firestore de mentira de lib/fake-firebase.js (withBrowser(..., { firestore: true })). */
+/* B7-02 / B7-06: tarefas vindas do Firestore (coleção "tarefas", um documento por tarefa).
+   Regras no Node (documentos -> lista do app) e o app de verdade com o Firestore de
+   mentira de lib/fake-firebase.js. Desde o B7-06 não existe mais data/tarefas.json. */
 
 import assert from 'node:assert/strict';
-import { withBrowser, SENHAS } from './lib/harness.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { withBrowser, SENHAS, REPO_ROOT } from './lib/harness.mjs';
 import { loadLogic, eqJSON } from './lib/logic.mjs';
-import { catalogoTeste, catalogoTexto } from './lib/catalogo.mjs';
+import { catalogoTeste, catalogoTexto, docsDe } from './lib/catalogo.mjs';
 
-// ---------- Conversão (Node) ----------
+const asList = (docs) => Object.entries(docs).map(([id, d]) => ({ ...d, id }));
+
+// ---------- Documentos -> tarefas (Node) ----------
 {
   const { Store } = loadLogic();
-  const text = catalogoTexto();
-  const docs = Store.docsFromCatalog(text);
+  const docs = asList(docsDe());
   const total = catalogoTeste().tarefas.filhaAnna.length + catalogoTeste().tarefas.filhaLaura.length;
   assert.equal(docs.length, total, 'um documento por tarefa');
-  const licao = docs.find((d) => d.id === 'filhaLaura-licao');
-  eqJSON(licao, { id: 'filhaLaura-licao', perfil: 'filhaLaura', tipo: 'fixa', ordem: 1, icone: '📚', titulo: 'Fazer a lição de casa', dias: 'seg-sex' },
-    'mesmos campos e mesmo id; tipo e ordem a mais');
-  const plantinha = docs.find((d) => d.id === 'filhaAnna-plantinha');
-  assert.equal(plantinha.tipo, 'avulsa');
-  assert.ok(plantinha.inicio && plantinha.fim && !('dias' in plantinha));
 
-  // Ida e volta: a nuvem gera exatamente as mesmas tarefas do arquivo, na mesma ordem
-  const s1 = Store.parseCatalog(text);
-  const shuffled = [...docs].reverse();
-  const s2 = Store.parseCatalog(Store.catalogFromDocs(shuffled));
-  eqJSON(s2.tasks, s1.tasks, 'tarefas da nuvem iguais às do arquivo, mesma ordem');
+  // A nuvem gera as mesmas tarefas do catálogo de teste, na mesma ordem, em qualquer ordem de chegada
+  const s1 = Store.parseCatalog(catalogoTexto());
+  const s2 = Store.parseCatalog(Store.catalogFromDocs([...docs].reverse()));
+  eqJSON(s2.tasks, s1.tasks, 'mesmas tarefas, mesma ordem (campo "ordem")');
   eqJSON(s2.problems, []);
 
   // Documento com problema vira aviso, sem derrubar os outros
@@ -37,6 +33,26 @@ import { catalogoTeste, catalogoTexto } from './lib/catalogo.mjs';
   assert.equal(bad.tasks.length, total);
   assert.ok(bad.problems.some((p) => p.includes('filhaAnna-sem-data') && p.includes('AAAA-MM-DD')), 'avulsa sem data avisa');
   assert.ok(bad.problems.some((p) => p.includes('sem "perfil"')), 'sem perfil avisa');
+
+  // useCloudTasks: lista vazia do servidor vale; vazia só do cache local não apaga
+  const s = Store.load();
+  assert.equal(Store.useCloudTasks(s, docs, false), true);
+  assert.equal(s.tasks.length, total);
+  assert.equal(Store.useCloudTasks(s, [], true), false, 'vazia vinda do cache (offline) não apaga');
+  assert.equal(s.tasks.length, total);
+  assert.equal(Store.useCloudTasks(s, [], false), true, 'vazia vinda do servidor: o responsável excluiu tudo');
+  eqJSON(s.tasks, []);
+  assert.equal(s.catalog.status, 'fresh');
+  const again = Store.load();
+  eqJSON([again.tasks, again.catalog.status], [[], 'cache'], 'a lista vazia também fica guardada');
+}
+
+// ---------- O arquivo antigo saiu de vez (B7-06) ----------
+{
+  assert.equal(existsSync(join(REPO_ROOT, 'data', 'tarefas.json')), false, 'data/tarefas.json removido');
+  for (const f of ['js/app.js', 'js/store.js', 'js/cloud.js', 'sw.js', 'index.html']) {
+    assert.ok(!/tarefas\.json['"]|TASKS_URL/.test(readFileSync(join(REPO_ROOT, f), 'utf8')), `${f} não busca mais o arquivo`);
+  }
 }
 
 // ---------- App com o Firestore ----------
@@ -46,16 +62,11 @@ await withBrowser(async (b) => {
   await b.goto();
   await b.sleep(400);
 
-  // Primeira abertura logada: nuvem vazia -> importa o data/tarefas.json uma vez
-  let db = await b.ev('window.__fakeFirestore.dump()');
-  const total = catalogoTeste().tarefas.filhaAnna.length + catalogoTeste().tarefas.filhaLaura.length;
-  assert.equal(Object.keys(db.tarefas || {}).length, total, 'todas as tarefas importadas');
-  assert.equal(db.meta.importacao.total, total, 'marca da importação gravada');
-  assert.equal(db.meta.importacao.origem, 'data/tarefas.json');
-  assert.equal(db.tarefas['filhaLaura-licao'].perfil, 'filhaLaura');
-  assert.equal(await b.ev('window.__fakeFirestoreCommits'), 1, 'importou num único lote');
+  // B7-06: banco offline ligado, com abas sincronizadas, antes de qualquer leitura
+  eqJSON(await b.ev('window.__fakePersistence'), { opts: { synchronizeTabs: true }, before: true }, 'persistência offline ligada primeiro');
+  assert.equal(await b.ev('window.__fakeFirestoreCommits || 0'), 0, 'abrir não grava nada (sem importação)');
 
-  // Laura vê as tarefas, na ordem do arquivo
+  // Laura vê as tarefas, na ordem da nuvem
   await b.card('Laura');
   await b.figs(SENHAS.laura);
   assert.equal(await b.view(), 'view-tasks');
@@ -81,30 +92,23 @@ await withBrowser(async (b) => {
   // Área do responsável diz de onde vêm as tarefas
   await b.parentLogin();
   assert.match(await b.ev(`document.getElementById('catalog-source').textContent`), /ficam na nuvem/);
-
-  // Reabrir: não importa de novo, e o data/tarefas.json não é mais lido
-  b.setCatalog({ tarefas: { filhaAnna: [{ id: 'filhaAnna-so-no-arquivo', titulo: 'Só no arquivo', dias: 'todos' }], filhaLaura: [] } });
-  await b.reload();
-  await b.sleep(400);
-  assert.equal(await b.ev('window.__fakeFirestoreCommits || 0'), 0, 'reabrir não importa de novo');
-  const ids = await b.ev(`JSON.parse(localStorage.getItem('tarefinhas:v1:catalogo')).text`);
-  assert.ok(!ids.includes('filhaAnna-so-no-arquivo'), 'mudança no arquivo não entra mais: a lista vem da nuvem');
+  await b.exit();
   assert.equal(await b.ev(`JSON.parse(localStorage.getItem('tarefinhas:v1:catalogo')).source`), 'firestore');
 
-  // Apagar tudo na nuvem com a marca presente não traz o arquivo de volta
-  await b.ev(`(() => { const d = window.__fakeFirestore.dump(); d.tarefas = {}; window.__fakeFirestore.reset(d); })()`);
-  await b.sleep(300);
-  assert.equal(await b.ev('window.__fakeFirestoreCommits || 0'), 0, 'sem reimportação');
-
-  // Nuvem fora do ar / acesso negado: segue com a última lista guardada
+  // Nuvem fora do ar / acesso negado: segue com a última lista guardada e avisa o responsável
   await b.ev(`localStorage.setItem('fake-firestore:denied', '1')`);
   await b.reload();
   await b.sleep(300);
   await b.card('Laura');
   await b.figs(SENHAS.laura);
   eqJSON(await lauraTitles(b), before, 'sem acesso à nuvem: mostra a última lista guardada');
+  await b.exit();
+  await b.parentLogin();
+  assert.match(await b.ev(`document.querySelector('#catalog-error')?.textContent || ''`), /Não consegui ler as tarefas da nuvem/);
+  await b.exit();
+  await b.ev(`localStorage.removeItem('fake-firestore:denied')`);
 
   assert.deepEqual(b.consoleErrors, [], 'sem erros no console');
-}, { firestore: true });
+});
 
 console.log('OK — nuvem-tarefas');

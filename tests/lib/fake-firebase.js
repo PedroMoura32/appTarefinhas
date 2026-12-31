@@ -32,13 +32,16 @@
       return Promise.resolve();
     },
   };
-  // ---------- Firestore de mentira (B7-02) ----------
-  // Só existe quando o teste pede (withBrowser(..., { firestore: true }) define
-  // window.__FAKE_FIRESTORE__); sem ele o app segue lendo o data/tarefas.json, como antes.
-  // Os dados ficam no localStorage 'fake-firestore' (sobrevivem ao recarregar).
-  // Ajudantes para o teste: window.__fakeFirestore.setDoc / deleteDoc / dump / reset.
+  // ---------- Firestore de mentira (B7-02; ligado sempre desde o B7-06) ----------
+  // Os dados ficam no localStorage 'fake-firestore' (sobrevivem ao recarregar, como o banco
+  // offline do SDK de verdade). Num aparelho "novo" (sem essa chave), a coleção "tarefas"
+  // começa com window.__FAKE_SEED__ (as tarefas de teste, que o harness injeta).
+  // Ajudantes para o teste: window.__fakeFirestore.setDoc / deleteDoc / setCollection / dump / reset.
   // 'fake-firestore:denied' = '1' simula regras negando acesso.
   var FS_KEY = 'fake-firestore';
+  if (localStorage.getItem(FS_KEY) === null && window.__FAKE_SEED__) {
+    localStorage.setItem(FS_KEY, JSON.stringify({ tarefas: window.__FAKE_SEED__ }));
+  }
   var watchers = {};
   function fsData() { try { return JSON.parse(localStorage.getItem(FS_KEY)) || {}; } catch (e) { return {}; } }
   function fsSave(d) { localStorage.setItem(FS_KEY, JSON.stringify(d)); }
@@ -93,7 +96,12 @@
     };
   }
   var db = {
+    enablePersistence: function (opts) {
+      window.__fakePersistence = { opts: opts, before: !window.__fakeFirestoreUsed };
+      return Promise.resolve();
+    },
     collection: function (col) {
+      window.__fakeFirestoreUsed = true;
       function listen(filter) {
         return function (next, error) {
           if (denied()) { setTimeout(function () { error && error({ code: 'permission-denied' }); }, 20); return function () {}; }
@@ -132,6 +140,7 @@
   };
   window.__fakeFirestore = {
     setDoc: function (col, id, data) { writeDoc(col, id, data); notify(col); },
+    setCollection: function (col, docs) { var d = fsData(); d[col] = docs; fsSave(d); notify(col); },
     deleteDoc: function (col, id) { var d = fsData(); if (d[col]) delete d[col][id]; fsSave(d); notify(col); },
     dump: function () { return fsData(); },
     reset: function (d) { fsSave(d || {}); Object.keys(watchers).forEach(notify); },
@@ -145,5 +154,6 @@
     initializeApp: function (config) { window.__fakeFirebaseConfig = config; apps.push({ options: config }); return apps[0]; },
     auth: function () { return auth; },
   };
-  if (window.__FAKE_FIRESTORE__) window.firebase.firestore = firestore;
+  // 'fake-firestore:off' = '1': navegador sem Firestore (a área do responsável fica só leitura).
+  if (localStorage.getItem('fake-firestore:off') !== '1') window.firebase.firestore = firestore;
 })();

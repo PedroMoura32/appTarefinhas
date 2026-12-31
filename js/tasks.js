@@ -1,5 +1,5 @@
 /* Regras das tarefas: fixas (RF07), avulsas (RF08) e atrasadas (RF09/RF10).
-   O catálogo vem do data/tarefas.json (ver js/store.js); aqui só ficam as regras. */
+   As tarefas vêm da nuvem (ver js/store.js e js/cloud.js); aqui só ficam as regras. */
 const Tasks = (() => {
   'use strict';
 
@@ -31,7 +31,7 @@ const Tasks = (() => {
   /**
    * Ordem de todas as tarefas de uma filha (B6-04): primeiro a ordem que ela montou
    * arrastando (salva no aparelho em state.order), depois as que ainda não estão lá,
-   * na ordem do data/tarefas.json — assim tarefa nova do arquivo entra no fim.
+   * na ordem da lista (campo "ordem" da nuvem) — assim tarefa nova entra no fim.
    */
   function orderFor(state, profileId) {
     const ids = state.tasks.filter((t) => t.profileId === profileId).map((t) => t.id);
@@ -54,7 +54,7 @@ const Tasks = (() => {
 
   /**
    * B3-06: blocos do dia, na ordem fixa Manhã → Tarde → Noite → A qualquer hora.
-   * O período vem só do campo "periodo" do data/tarefas.json (nunca do título).
+   * O período vem só do campo "periodo" da tarefa (nunca do título).
    */
   const BLOCKS = [
     { id: 'manha', label: 'Manhã', icon: '☀️' },

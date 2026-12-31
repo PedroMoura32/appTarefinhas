@@ -1,28 +1,22 @@
 /* Persistência (RNF09).
  *
  * Duas fontes de dados:
- * - data/tarefas.json (versionado no GitHub): o catálogo de tarefas. É buscado a cada
- *   abertura do app; a última versão lida fica guardada no aparelho para quando não
- *   houver internet.
- * - localStorage: só o estado do aparelho — perfis (nome, avatar, cor, senhas),
- *   marcações, estrelas, a ordem das tarefas de cada filha e a trava de senha.
- *   As tarefas em si NÃO ficam nesse blob.
+ * - Firestore (bloco B7, ver js/cloud.js): tarefas, marcações, estrelas, perfis e senhas,
+ *   compartilhados entre os aparelhos da conta da família.
+ * - localStorage: o estado do aparelho — cópia de perfis, marcações e estrelas, a ordem
+ *   das tarefas de cada filha, o minijogo e a trava de senha — e a última lista de
+ *   tarefas boa, para abrir na hora (e sem internet).
  *
- * As marcações são casadas com as tarefas pelo id fixo de cada tarefa do JSON.
- *
- * B7-02: com a conta da família logada, as tarefas passam a vir da coleção "tarefas" do
- * Firestore (um documento por tarefa, id do documento = id da tarefa). Os documentos são
- * convertidos para o mesmo formato do JSON (catalogFromDocs) e passam pela MESMA leitura
- * e validação; a última lista boa continua guardada no aparelho para abrir offline.
- * Depois que a nuvem entregou a lista uma vez, o data/tarefas.json não é mais lido.
+ * As tarefas da nuvem (um documento por tarefa, id do documento = id da tarefa) são
+ * convertidas para o "catálogo" interno (catalogFromDocs, mesmo formato do antigo
+ * data/tarefas.json) e passam pela mesma leitura e validação (parseCatalog).
+ * As marcações são casadas com as tarefas pelo id fixo de cada tarefa.
  */
 const Store = (() => {
   'use strict';
 
   const KEY = 'tarefinhas:v1';
-  const CATALOG_KEY = 'tarefinhas:v1:catalogo'; // última versão boa do data/tarefas.json
-  const TASKS_URL = 'data/tarefas.json';
-  const FETCH_TIMEOUT_MS = 6000;
+  const CATALOG_KEY = 'tarefinhas:v1:catalogo'; // última lista de tarefas boa (para abrir offline)
   const SCHEMA = 1;
   const KEEP_HISTORY_DAYS = 60;
 
@@ -89,7 +83,7 @@ const Store = (() => {
 
   const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-  // ---------- Catálogo de tarefas (data/tarefas.json) ----------
+  // ---------- Catálogo de tarefas (formato interno, o do antigo data/tarefas.json) ----------
 
   const DAY_NAMES = { dom: 0, seg: 1, ter: 2, qua: 3, qui: 4, sex: 5, sab: 6, 'sáb': 6 };
   const DAY_PRESETS = {
@@ -162,7 +156,7 @@ const Store = (() => {
   }
 
   /**
-   * Lê o texto do data/tarefas.json.
+   * Lê o texto do catálogo (vindo da nuvem por catalogFromDocs).
    * Devolve { tasks, problems, keepIds } ou { error } se o arquivo não dá para usar.
    * Tarefas com problema são puladas (e listadas em problems) sem derrubar as outras.
    */
@@ -207,32 +201,11 @@ const Store = (() => {
     return { tasks, problems, keepIds: [...keepIds] };
   }
 
-  // ---------- Firestore <-> formato do data/tarefas.json (B7-02) ----------
+  // ---------- Documentos do Firestore -> catálogo interno (B7-02) ----------
 
   const TASK_FIELDS = ['icone', 'titulo', 'dias', 'inicio', 'fim', 'periodo'];
 
-  /**
-   * Documentos para a coleção "tarefas" a partir do texto do data/tarefas.json (importação).
-   * Cada um: { id, perfil, tipo: 'fixa' | 'avulsa', ordem, icone, titulo, dias | inicio/fim, periodo }.
-   * ordem = posição na lista do arquivo, para a nuvem manter a mesma sequência.
-   */
-  function docsFromCatalog(text) {
-    const data = JSON.parse(text);
-    if (!isObject(data) || !isObject(data.tarefas)) throw new Error('falta o bloco "tarefas" no arquivo');
-    const docs = [];
-    for (const [perfil, list] of Object.entries(data.tarefas)) {
-      if (!Array.isArray(list)) continue;
-      list.forEach((raw, ordem) => {
-        if (!isObject(raw) || typeof raw.id !== 'string' || !ID_PATTERN.test(raw.id.trim())) return;
-        const doc = { id: raw.id.trim(), perfil, tipo: ('inicio' in raw || 'fim' in raw) ? 'avulsa' : 'fixa', ordem };
-        for (const f of TASK_FIELDS) if (raw[f] !== undefined) doc[f] = raw[f];
-        docs.push(doc);
-      });
-    }
-    return docs;
-  }
-
-  /** Texto no formato do data/tarefas.json a partir dos documentos lidos do Firestore. */
+  /** Catálogo interno (texto, formato do antigo data/tarefas.json) a partir dos documentos do Firestore. */
   function catalogFromDocs(docs) {
     const byProfile = {};
     const sorted = [...docs].sort((a, b) => {
@@ -361,6 +334,7 @@ const Store = (() => {
         for (const [id, when] of Object.entries(doc.feitas)) state.completions[id] = typeof when === 'number' ? when : Date.now();
       }
     }
+    prune(state); // B7-06: marcação na nuvem de tarefa que já foi excluída não volta para o aparelho
     return JSON.stringify([state.completions, state.stars]) !== before;
   }
 
@@ -394,14 +368,6 @@ const Store = (() => {
     return { days, once };
   }
 
-  /** De onde veio a última lista boa guardada no aparelho: 'firestore', 'arquivo' ou null. */
-  function catalogSource() {
-    try {
-      const cached = JSON.parse(localStorage.getItem(CATALOG_KEY));
-      return isObject(cached) ? (cached.source || 'arquivo') : null;
-    } catch (_) { return null; }
-  }
-
   /** Apaga marcações antigas e, se o catálogo já foi lido, as de tarefas que saíram do arquivo. */
   function prune(state) {
     const cutoff = Util.addDays(Util.todayISO(), -KEEP_HISTORY_DAYS);
@@ -422,7 +388,7 @@ const Store = (() => {
   }
 
   /** Coloca um catálogo já lido no estado e limpa as marcações órfãs. */
-  function applyCatalog(state, parsed, status, loadedAt, source = 'arquivo') {
+  function applyCatalog(state, parsed, status, loadedAt, source = 'firestore') {
     state.tasks = parsed.tasks;
     state.catalog = {
       status, loadedAt, error: null, problems: parsed.problems, keepIds: parsed.keepIds, source,
@@ -431,16 +397,15 @@ const Store = (() => {
   }
 
   /**
-   * Usa o texto de um data/tarefas.json recém-baixado. Se estiver bom, vira o catálogo
+   * Usa um catálogo (texto no formato interno) recém-chegado. Se estiver bom, vira a lista
    * do app e fica guardado para uso offline. Se não, mantém o que já havia.
    * Devolve true se as tarefas mudaram.
    */
-  function useCatalog(state, text, loadedAt = Date.now(), source = 'arquivo') {
+  function useCatalog(state, text, loadedAt = Date.now(), source = 'firestore') {
     const parsed = parseCatalog(text, state.profiles);
     if (parsed.error) {
-      const where = source === 'firestore' ? 'a lista da nuvem' : 'o data/tarefas.json';
-      console.warn(`[Tarefinhas] ${where} ignorado:`, parsed.error);
-      state.catalog.error = `Não deu para usar ${where}: ${parsed.error}.`;
+      console.warn('[Tarefinhas] lista de tarefas ignorada:', parsed.error);
+      state.catalog.error = `Não deu para usar a lista de tarefas da nuvem: ${parsed.error}.`;
       return false;
     }
     const before = JSON.stringify(state.tasks);
@@ -453,41 +418,33 @@ const Store = (() => {
     return JSON.stringify(state.tasks) !== before;
   }
 
+  /**
+   * Tarefas que chegaram da nuvem (docs = [{ id, ...campos }]). Lista vazia vinda do servidor
+   * vale (o responsável excluiu tudo); vazia vinda só do cache local (fromCache, ex.: primeira
+   * abertura sem internet) não apaga a lista guardada. Devolve true se as tarefas mudaram.
+   */
+  function useCloudTasks(state, docs, fromCache = false) {
+    if (docs.length) return useCatalog(state, catalogFromDocs(docs), Date.now(), 'firestore');
+    if (fromCache) return false;
+    const before = JSON.stringify(state.tasks);
+    applyCatalog(state, { tasks: [], problems: [], keepIds: [] }, 'fresh', Date.now());
+    try {
+      localStorage.setItem(CATALOG_KEY, JSON.stringify({ text: '', empty: true, loadedAt: Date.now(), source: 'firestore' }));
+    } catch (_) { /* sem espaço: segue sem a cópia */ }
+    return JSON.stringify(state.tasks) !== before;
+  }
+
   /** A última versão boa do catálogo guardada no aparelho (para abrir sem internet). */
   function loadCachedCatalog(state) {
     try {
       const cached = JSON.parse(localStorage.getItem(CATALOG_KEY));
       if (isObject(cached) && typeof cached.text === 'string') {
         const parsed = parseCatalog(cached.text, state.profiles);
-        if (!parsed.error) { applyCatalog(state, parsed, 'cache', cached.loadedAt || 0, cached.source || 'arquivo'); return; }
+        if (cached.empty) { applyCatalog(state, { tasks: [], problems: [], keepIds: [] }, 'cache', cached.loadedAt || 0); return; }
+        if (!parsed.error) { applyCatalog(state, parsed, 'cache', cached.loadedAt || 0); return; }
       }
     } catch (_) { /* cache ilegível: segue sem ele */ }
     prune(state); // sem catálogo: só tira as marcações antigas, nunca as "órfãs"
-  }
-
-  /**
-   * Busca o data/tarefas.json (a cada abertura do app). Sem internet ou com erro,
-   * fica com a última versão guardada. Devolve true se a lista de tarefas mudou.
-   */
-  async function refreshTasks(state) {
-    if (catalogSource() === 'firestore') return false; // B7-02: a lista agora vem da nuvem
-    let text;
-    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : null;
-    try {
-      const res = await fetch(TASKS_URL, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      text = await res.text();
-    } catch (err) {
-      console.warn('[Tarefinhas] Não consegui baixar as tarefas; usando a última versão guardada.', err);
-      state.catalog.error = state.catalog.status === 'none'
-        ? 'Ainda não consegui baixar as tarefas. Conecte à internet e abra o app de novo.'
-        : 'Sem conexão agora: mostrando a última versão das tarefas.';
-      return false;
-    } finally {
-      clearTimeout(timer);
-    }
-    return useCatalog(state, text);
   }
 
   // ---------- Estado do aparelho (localStorage) ----------
@@ -496,7 +453,7 @@ const Store = (() => {
    * Atualiza dados salvos por versões anteriores do app:
    * - perfis padrão que ainda não existem (ex.: Isabela) entram antes do responsável;
    * - "stars" passa a existir;
-   * - "tasks" sai do blob (agora vem do data/tarefas.json);
+   * - "tasks" sai do blob (as tarefas vêm de fora: antes do data/tarefas.json, hoje da nuvem);
    * - ids antigos dos perfis (filha5/filha8/filha3) viram os com nome (filhaAnna...),
    *   levando junto as estrelas e as marcações das tarefas "filha5-..." .
    * Devolve true se mudou algo.
@@ -587,7 +544,7 @@ const Store = (() => {
     return s.profiles.some((p) => p.role === 'parent') && s.profiles.some((p) => p.role === 'child');
   }
 
-  /** Estado do aparelho + a última versão guardada das tarefas (a nova vem por refreshTasks). */
+  /** Estado do aparelho + a última versão guardada das tarefas (a nova chega da nuvem). */
   function load() {
     let raw = null;
     try {
@@ -708,8 +665,8 @@ const Store = (() => {
   }
 
   return {
-    load, save, parseCatalog, useCatalog, refreshTasks, TASKS_URL, PERIODS,
-    docsFromCatalog, catalogFromDocs, catalogSource,
+    load, save, parseCatalog, useCatalog, useCloudTasks, PERIODS,
+    catalogFromDocs,
     marksFrom, applyCloudMarks, localMarksForCloud, MARKS_WINDOW_DAYS,
     TITLE_MAX, validateTaskDraft, taskDocFromDraft, newTaskId,
     profileDocsFromState, profileDoc, applyCloudProfiles,

@@ -127,8 +127,8 @@
     document.addEventListener(evt, resetIdle, { passive: true }));
 
   // Fechou o app, trocou de app ou bloqueou a tela: volta para a tela inicial.
-  // Voltou para o app: busca de novo o data/tarefas.json (pode ter mudado no GitHub).
-  document.addEventListener('visibilitychange', () => { if (document.hidden) goHome(); else refreshTasks(); });
+  // Foi para o segundo plano: volta à tela inicial. (As tarefas chegam sozinhas da nuvem.)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) goHome(); });
   window.addEventListener('pagehide', goHome);
 
   // ---------- Tela inicial (RF01) ----------
@@ -484,7 +484,7 @@
         ? taskArea(profile, today)
         : state.catalog.status === 'none'
           ? el('div', { class: 'empty', id: 'no-catalog' }, el('span', { 'aria-hidden': 'true' }, '📡'),
-            'Ainda não consegui buscar as tarefas. Conecte à internet e abra o app de novo.')
+            'Ainda não consegui buscar as tarefas. Conecte à internet: elas aparecem sozinhas.')
           : el('div', { class: 'empty' }, el('span', { 'aria-hidden': 'true' }, '🎈'), 'Nenhuma tarefa para hoje!'),
     );
 
@@ -1104,7 +1104,7 @@
     renderParent();
   }
 
-  /** Linha de uma tarefa no catálogo (só leitura: as tarefas se editam no data/tarefas.json). */
+  /** Linha de uma tarefa na área do responsável, com editar e excluir (B7-04). */
   function manageRow(task, today) {
     let badge = null;
     if (task.type === 'fixed' && Tasks.statusFor(state, task, today) === Tasks.DONE) badge = ['Feita hoje', 'ok']; // B7-03
@@ -1297,7 +1297,7 @@
     toast('Tarefa excluída.');
   }
 
-  /** Aviso sobre o data/tarefas.json: de quando é a lista, falhas e tarefas puladas. */
+  /** Aviso sobre a lista de tarefas: de quando é, falhas e tarefas puladas. */
   function catalogInfo() {
     const c = state.catalog;
     const when = c.loadedAt
@@ -1461,14 +1461,6 @@
     } catch (_) { /* sem som não é problema */ }
   }
 
-  // ---------- Tarefas do data/tarefas.json ----------
-
-  /** Busca o catálogo e, se mudou, redesenha a tela que mostra tarefas. */
-  function refreshTasks() {
-    return Store.refreshTasks(state).then(afterCatalog)
-      .catch((err) => console.warn('[Tarefinhas] Falha ao atualizar as tarefas', err));
-  }
-
   /** Depois de ler uma lista de tarefas (arquivo ou nuvem): grava e redesenha o que estiver na tela. */
   function afterCatalog(changed) {
     if (changed) persist(); // grava as marcações já sem as de tarefas que saíram da lista
@@ -1571,36 +1563,22 @@
   // ---------- Tarefas em tempo real do Firestore (B7-02) ----------
 
   let stopTasksWatch = null;
-  let importing = false;
 
   function startCloudTasks() {
     if (stopTasksWatch || !Cloud.hasTasks()) return;
     stopTasksWatch = Cloud.watchTasks((docs, meta) => {
-      if (!docs.length) {
-        if (!meta.fromCache) importTasksFromFile(); // nuvem vazia: traz o data/tarefas.json, uma vez só
-        return;
-      }
-      afterCatalog(Store.useCatalog(state, Store.catalogFromDocs(docs), Date.now(), 'firestore'));
+      afterCatalog(Store.useCloudTasks(state, docs, meta.fromCache));
     }, (err) => {
       console.warn('[Tarefinhas] Não consegui ler as tarefas da nuvem; seguindo com a última lista.', err);
       stopTasksWatch = null;
+      state.catalog.error = 'Não consegui ler as tarefas da nuvem; mostrando a última lista guardada neste aparelho.';
+      if (currentView === 'parent') renderParent();
     });
   }
 
   function stopCloudTasks() {
     if (stopTasksWatch) stopTasksWatch();
     stopTasksWatch = null;
-  }
-
-  function importTasksFromFile() {
-    if (importing) return;
-    importing = true;
-    fetch(Store.TASKS_URL, { cache: 'no-store' })
-      .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.text(); })
-      .then((text) => Cloud.importTasksOnce(Store.docsFromCatalog(text), Store.TASKS_URL))
-      .then((done) => { if (done) console.info('[Tarefinhas] Tarefas do data/tarefas.json importadas para a nuvem.'); })
-      .catch((err) => console.warn('[Tarefinhas] Importação das tarefas para a nuvem falhou; tento na próxima abertura.', err))
-      .finally(() => { importing = false; });
   }
 
   // ---------- Início ----------
@@ -1618,5 +1596,4 @@
 
   Cloud.init(); // B7-01: o aviso de "quem está logado" chega logo depois e pode trocar para o login
   goHome();
-  refreshTasks(); // a cada abertura do app
 })();

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { withBrowser, SENHAS, REPO_ROOT } from './lib/harness.mjs';
+import { catalogoTeste } from './lib/catalogo.mjs';
 
 const VERSION = readFileSync(join(REPO_ROOT, 'sw.js'), 'utf8').match(/const VERSION = '([^']+)'/)[1];
 const PRECACHE_LEN = readFileSync(join(REPO_ROOT, 'sw.js'), 'utf8').match(/const PRECACHE = \[([\s\S]*?)\]/)[1]
@@ -69,9 +70,6 @@ const atRoot = (b) => b.ev(`!(history.state && history.state.tarefinhas)`);
     const cached = await b.ev(`caches.open('tarefinhas-${VERSION}').then(c => c.keys()).then(k => k.length)`);
     assert.ok(cached >= PRECACHE_LEN, `todos os arquivos no cache (${cached} de ${PRECACHE_LEN})`);
 
-    assert.ok(await b.ev(`caches.open('tarefinhas-${VERSION}').then(c => c.match('data/tarefas.json')).then(r => !!r)`),
-      'data/tarefas.json no cache do service worker');
-
     server.setOnline(false);
     await b.send('Page.reload', {}); await b.sleep(1500);
     assert.equal(await b.view(), 'view-home', 'abre sem internet');
@@ -80,22 +78,22 @@ const atRoot = (b) => b.ev(`!(history.state && history.state.tarefinhas)`);
     assert.ok(await b.ev(`document.querySelectorAll('#view-tasks .task').length`) > 0, 'tarefas aparecem sem internet');
     await b.exit();
 
-    // Offline sem a cópia do localStorage: o service worker entrega o data/tarefas.json guardado
+    // Offline sem a cópia da lista no localStorage: o banco offline do Firestore entrega (B7-06)
     await b.ev(`localStorage.removeItem('tarefinhas:v1:catalogo')`);
     await b.send('Page.reload', {}); await b.sleep(1500);
     await b.card('Laura'); await b.figs(SENHAS.laura);
-    assert.ok(await b.ev(`document.querySelectorAll('#view-tasks .task').length`) > 0, 'service worker serve as tarefas offline');
+    assert.ok(await b.ev(`document.querySelectorAll('#view-tasks .task').length`) > 0, 'banco offline entrega as tarefas');
     await b.exit();
     server.setOnline(true);
 
-    // Tarefas são "rede primeiro": mudança no arquivo aparece sem subir VERSION
-    const novo = JSON.parse(await (await fetch(server.url + 'data/tarefas.json')).text());
+    // Tarefas vêm da nuvem: tarefa nova aparece sem subir VERSION, mesmo com o app no cache
+    const novo = catalogoTeste();
     novo.tarefas.filhaLaura.push({ id: 'filhaLaura-novidade', icone: '🎉', titulo: 'Tarefa nova sem VERSION' });
-    b.setCatalog(novo);
+    await b.setCatalog(novo);
     await b.send('Page.reload', {}); await b.sleep(1500);
     await b.card('Laura'); await b.figs(SENHAS.laura);
     assert.ok(await b.ev(`[...document.querySelectorAll('#view-tasks .task-title')].some(e => e.textContent === 'Tarefa nova sem VERSION')`),
-      'arquivo novo chega mesmo com o app no cache');
+      'tarefa nova chega mesmo com o app no cache');
     await b.exit();
 
     // ---------- B2-04: tela amigável de erro ----------

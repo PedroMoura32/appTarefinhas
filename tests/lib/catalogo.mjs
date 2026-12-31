@@ -33,3 +33,23 @@ export function catalogoTeste() {
 }
 
 export const catalogoTexto = (c = catalogoTeste()) => JSON.stringify(c, null, 2);
+
+/**
+ * Documentos da coleção "tarefas" do Firestore a partir de um catálogo de teste
+ * ({ id: { perfil, tipo, ordem, icone, titulo, dias | inicio/fim, periodo } }).
+ * Era a importação do data/tarefas.json (B7-02); desde o B7-06 só os testes usam.
+ */
+export function docsDe(c = catalogoTeste()) {
+  const docs = {};
+  let ordem = 0;
+  for (const [perfil, list] of Object.entries(c.tarefas || {})) {
+    for (const raw of list) {
+      const id = String(raw.id).trim();
+      const doc = { ...raw, perfil, tipo: ('inicio' in raw || 'fim' in raw) ? 'avulsa' : 'fixa', ordem: ordem++ };
+      delete doc.id;
+      // Id repetido no catálogo: no banco não dá para ter dois documentos com o mesmo id.
+      docs[docs[id] ? `${id}~${ordem}` : id] = doc;
+    }
+  }
+  return docs;
+}

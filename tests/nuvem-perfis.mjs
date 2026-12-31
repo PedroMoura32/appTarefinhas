@@ -114,6 +114,6 @@ await withBrowser(async (b) => {
   await b.parentLogin('9876');
   assert.equal(await b.view(), 'view-parent');
   assert.deepEqual(b.consoleErrors, [], 'sem erros no console');
-}, { firestore: true });
+});
 
 console.log('OK — nuvem-perfis');

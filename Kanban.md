@@ -25,11 +25,6 @@ Atualizado em: 31/12/2026
 
 ## Backlog
 
-### B7-06 · Trancar o banco e funcionar offline
-- Bloco: B7 · Nuvem (Firebase)
-- Prioridade: Alta
-- Pronto quando: as regras do Firestore só deixam ler e escrever a conta da família; a persistência offline está ligada (o tablet funciona sem internet e sincroniza depois); o data/tarefas.json e o código que lia dele foram removidos; testes atualizados e passando
-
 ### B5-04 · Pontos trocáveis por prêmios
 - Bloco: B5 · Versão 2
 - Prioridade: Baixa
@@ -41,6 +36,13 @@ Atualizado em: 31/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B7-06 · Trancar o banco e funcionar offline
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Alta
+- Pronto quando: as regras do Firestore só deixam ler e escrever a conta da família; a persistência offline está ligada (o tablet funciona sem internet e sincroniza depois); o data/tarefas.json e o código que lia dele foram removidos; testes atualizados e passando
+- Nota: 31/12/2026 — regras conferidas no banco de verdade: sem login, leitura e gravação em tarefas, dias, avulsas, perfis e meta voltam 403 (só o UID da família passa; cadastro de contas segue desligado). Persistência offline ligada no `Cloud.init` (`enablePersistence({ synchronizeTabs: true })`, antes de qualquer leitura): sem internet o app abre com o que já tinha e as gravações ficam na fila, inclusive com o app fechado
+- Nota: `data/tarefas.json`, a importação única (`importTasksOnce`), o download a cada abertura (`refreshTasks`, rede primeiro no `sw.js`) e a conversão arquivo → documentos saíram. Lista vazia vinda do servidor agora vale (excluir tudo esvazia; antes reimportaria o arquivo); vazia vinda só do cache offline não apaga. Erro ao ler a nuvem aparece na área do responsável. Achado no caminho: marcação de tarefa excluída voltava da nuvem para o aparelho (corrigido com limpeza depois de aplicar). Testes: o Firestore de mentira agora vale em todos (já com as tarefas de teste), `area-tarefas`, `nuvem-tarefas`, `catalogo`, `pwa` e `v2-estrelas-isabela` reescritos sem o arquivo. Publicado como v27
 
 ### B7-05 · Perfis no Firestore (opcional)
 - Bloco: B7 · Nuvem (Firebase)

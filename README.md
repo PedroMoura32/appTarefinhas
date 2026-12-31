@@ -4,7 +4,7 @@ PWA de rotina para as filhas: cada uma tem seu perfil, protegido por senha de fi
 
 ## Rodar localmente
 
-Use um servidor local: as tarefas vêm do `data/tarefas.json` por `fetch`, que não funciona abrindo o `index.html` com dois cliques (`file://`), e o service worker só funciona em `https` ou `localhost`:
+Use um servidor local: o service worker só funciona em `https` ou `localhost` (abrindo o `index.html` com dois cliques, `file://`, o app fica sem offline). As tarefas e o resto dos dados vêm da conta da família no Firebase, então o aparelho precisa entrar nela uma vez:
 
 ```bash
 npx serve .
@@ -27,7 +27,7 @@ As tarefas ficam na nuvem (coleção `tarefas` do Firestore) e são criadas, mud
 - Cada tarefa ganha um id fixo, criado do nome (ex.: `filhaLaura-estudar-piano`), que aparece em cinza na lista. É por ele que o app lembra o que foi marcado.
 - Sem a conta da família conectada no aparelho, a lista aparece só para leitura.
 
-O `data/tarefas.json` foi usado só para a importação inicial para a nuvem (B7-02, marca `meta/importacao`); mudanças nele não entram mais no app, e ele sai do projeto no B7-06. No console do Firebase (Firestore → Dados → `tarefas`) cada documento tem como ID o id da tarefa e os campos `perfil`, `tipo` (`fixa`/`avulsa`), `icone`, `titulo`, `dias` ou `inicio`/`fim`, `periodo` e `ordem`. Dá para mexer por lá, mas o formulário é o caminho normal; um documento com erro é pulado e aparece como aviso na Área do Responsável.
+O antigo `data/tarefas.json` serviu só para a importação inicial para a nuvem (B7-02, marca `meta/importacao`) e saiu do projeto no B7-06. No console do Firebase (Firestore → Dados → `tarefas`) cada documento tem como ID o id da tarefa e os campos `perfil`, `tipo` (`fixa`/`avulsa`), `icone`, `titulo`, `dias` ou `inicio`/`fim`, `periodo` e `ordem`. Dá para mexer por lá, mas o formulário é o caminho normal; um documento com erro é pulado e aparece como aviso na Área do Responsável.
 
 ### Blocos Manhã, Tarde e Noite
 
@@ -43,16 +43,18 @@ Na tela de cada filha as tarefas aparecem em blocos, sempre nesta ordem: **☀�
 
 ## Conta da família (Firebase)
 
-Desde a v21 o app usa o Firebase (projeto `tarefinhas-7f191`): login (v21), tarefas (v23), marcações e estrelas (v24), formulário de tarefas (v25) e perfis e senhas (v26) já estão na nuvem. Ver o bloco B7 do Kanban.
+Desde a v21 o app usa o Firebase (projeto `tarefinhas-7f191`): login (v21), tarefas (v23), marcações e estrelas (v24), formulário de tarefas (v25), perfis e senhas (v26) e o modo offline completo (v27). Ver o bloco B7 do Kanban.
 
 - **Uma conta só para a família** (e-mail e senha), criada no console do Firebase em Authentication → Usuários. O app não deixa criar nem excluir conta.
 - **Cada aparelho entra uma vez** e fica logado, mesmo fechando o app ou sem internet. As crianças nunca veem o login. Na área do responsável, o cartão "Conta da família" mostra o e-mail conectado e tem o botão "Sair da conta".
 - **A config web** está em `js/firebase-config.js`. Ela não é segredo. Chave de conta de serviço, `.env` e afins **nunca** entram no Git (`.gitignore`).
 - **O SDK** (versão compat 13.5.1) fica em `vendor/firebase/` e é guardado pelo service worker, para abrir sem internet.
 - **O Firestore** fica em São Paulo. As regras (cópia em `firestore.rules`) só deixam a conta da família (pelo UID) ler e gravar; qualquer outro acesso é negado.
-- **Tarefas em tempo real** (v23): o app escuta a coleção `tarefas`. Uma mudança no console aparece em segundos em todos os aparelhos abertos. Sem conexão, o app usa a última lista guardada.
+- **Tarefas em tempo real** (v23): o app escuta a coleção `tarefas`. Uma mudança feita pelo formulário (ou no console) aparece em segundos em todos os aparelhos abertos.
 - **Marcações e estrelas sincronizadas** (v24): o que cada filha marca ou desmarca, e a estrela do dia, vão para o Firestore e aparecem em segundos nos outros aparelhos. Os dados ficam em `dias/{perfil}_{AAAA-MM-DD}` (fixas marcadas no dia e a estrela) e `avulsas/{perfil}` (avulsas concluídas). Cada aparelho escuta só as últimas 2 semanas. A gravação é campo a campo, então dois aparelhos marcando ao mesmo tempo não apagam um ao outro. Na área do responsável, cada filha mostra "✅ X de Y feitas hoje" e as tarefas feitas ganham o selo "Feita hoje". A regra de atrasada não mudou: a criança não marca, só o responsável conclui. Na primeira abertura sincronizada, cada aparelho envia o que já tinha marcado (só soma, nunca apaga).
 - **Perfis e senhas sincronizados** (v26): nome, avatar e cor das filhas, as senhas de bichinhos e o PIN do responsável ficam em `perfis/{id}`. Para começar, aperte **Área do Responsável → Conta da família → "Usar os perfis e senhas deste aparelho em todos"** no aparelho que tem os valores certos; até lá cada aparelho fica com os seus. Depois, qualquer troca feita em um aparelho vale em todos, em segundos. As tentativas erradas e a trava de 30 s continuam por aparelho. As senhas ficam no banco, que só a conta da família lê.
+- **Funciona sem internet** (v27): o Firestore guarda uma cópia do banco no próprio aparelho (IndexedDB). Sem conexão, o app abre com as tarefas, marcações e perfis que já tinha; o que for marcado, criado ou trocado fica numa fila, mesmo se o app for fechado, e sobe sozinho quando a internet volta. Dois aparelhos que mexeram offline na mesma coisa: vale a última gravação que chegar (as marcações são campo a campo, então marcar tarefas diferentes nunca se perde). Se o banco da nuvem não responder (ou negar acesso), o app segue com a última lista e a área do responsável avisa.
+- **Regras conferidas** (B7-06): sem login, qualquer leitura ou gravação em qualquer coleção volta 403 (`PERMISSION_DENIED`).
 
 ## Minijogo da Isabela
 
@@ -78,7 +80,6 @@ index.html            telas (seções trocadas via JS)
 css/style.css         estilos, mobile first
 js/version.js         versão do app mostrada no rodapé (igual à do sw.js)
 js/util.js            datas locais e helper de DOM
-data/tarefas.json     lista antiga, usada só na importação para a nuvem (sai no B7-06)
 js/store.js           estado do aparelho (localStorage), leitura e validação das tarefas, ponte com a nuvem
 js/tasks.js           regras: fixa, avulsa e atrasada
 js/game.js            minijogo de repetir os bichinhos (perfil da Isabela)

@@ -15,10 +15,10 @@
 
    Cada teste sobe seu próprio Chrome (perfil novo, localStorage limpo),
    numa porta de depuração sorteada, e fecha o Chrome no final.
-   O app é servido por um servidor local (http://localhost), porque as
-   tarefas vêm do data/tarefas.json via fetch, que não funciona por file://.
-   Esse servidor entrega o catálogo de teste (lib/catalogo.mjs) no lugar do
-   data/tarefas.json de verdade; b.setCatalog(...) troca o catálogo no meio do teste.
+   O app é servido por um servidor local (http://localhost), porque o service
+   worker não funciona por file://. O Firebase é o de mentira (lib/fake-firebase.js),
+   já logado e com a coleção "tarefas" começando com o catálogo de teste
+   (lib/catalogo.mjs); await b.setCatalog(...) troca as tarefas "na nuvem" no meio do teste.
    Por padrão a janela simula um celular (390 x 844).
    ============================================================ */
 
@@ -28,13 +28,12 @@ import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serve } from './server.mjs';
-import { catalogoTexto } from './catalogo.mjs';
+import { catalogoTeste, docsDe } from './catalogo.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '..', '..');
-/** O app aberto direto do arquivo (sem servidor): não consegue baixar as tarefas. */
+/** O app aberto direto do arquivo (sem servidor). */
 export const FILE_URL = pathToFileURL(join(REPO_ROOT, 'index.html')).href;
-const CATALOG_PATH = '/data/tarefas.json';
 // B7-01: Firebase de mentira no lugar do SDK de verdade (ver lib/fake-firebase.js).
 const FAKE_FIREBASE = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fake-firebase.js'), 'utf8');
 const FIREBASE_ROUTES = {
@@ -73,9 +72,9 @@ async function getWsUrl(port) {
 
 /**
  * Sobe um Chrome headless, conecta via CDP e chama fn(b) com os utilitários abaixo.
- * opts: { width, height, mobile, shotsDir, catalogo (objeto/texto; null = 404),
- *         realFirebase (true = SDK de verdade em vendor/; padrão: lib/fake-firebase.js),
- *         firestore (true = liga o Firestore de mentira; sem ele as tarefas vêm do data/tarefas.json) }
+ * opts: { width, height, mobile, shotsDir,
+ *         catalogo (tarefas iniciais "na nuvem", no formato de lib/catalogo.mjs; null = nenhuma),
+ *         realFirebase (true = SDK de verdade em vendor/; padrão: lib/fake-firebase.js) }
  */
 export async function withBrowser(fn, opts = {}) {
   const port = 9500 + Math.floor(Math.random() * 400);
@@ -84,11 +83,11 @@ export async function withBrowser(fn, opts = {}) {
   const mobile = opts.mobile !== false;
   const shotsDir = opts.shotsDir || join(REPO_ROOT, 'tests', '.shots');
   const profileDir = mkdtempSync(join(tmpdir(), 'tarefinhas-test-'));
-  const toText = (c) => (c === null ? null : typeof c === 'string' ? c : catalogoTexto(c));
-  const fakeRoutes = opts.firestore
-    ? { ...FIREBASE_ROUTES, '/vendor/firebase/firebase-app-compat.js': 'window.__FAKE_FIRESTORE__ = true;\n' + FAKE_FIREBASE }
-    : FIREBASE_ROUTES;
-  const server = await serve(undefined, { ...(opts.realFirebase ? {} : fakeRoutes), [CATALOG_PATH]: toText('catalogo' in opts ? opts.catalogo : undefined) });
+  const seedDocs = (c) => (c === null ? {} : docsDe(c === undefined ? catalogoTeste() : c));
+  const fakeApp = (c) => `window.__FAKE_SEED__ = ${JSON.stringify(seedDocs(c))};\n${FAKE_FIREBASE}`;
+  const server = await serve(undefined, opts.realFirebase ? {} : {
+    ...FIREBASE_ROUTES, '/vendor/firebase/firebase-app-compat.js': fakeApp(opts.catalogo),
+  });
 
   const chrome = spawn(CHROME_PATH, [
     '--headless=new', `--remote-debugging-port=${port}`, '--no-first-run', '--disable-gpu',
@@ -194,8 +193,12 @@ export async function withBrowser(fn, opts = {}) {
       send, ev, click, clickText, setValue, shot, sleep, setViewport, goto, reload,
       view, h1, hint, toast, stored, cleanText, card, figs, digits, parentLogin, exit, back,
       consoleErrors, port, server,
-      /** Troca o data/tarefas.json servido (objeto, texto ou null para 404). */
-      setCatalog: (c) => server.setRoute(CATALOG_PATH, toText(c)),
+      /** Troca as tarefas "na nuvem" (catálogo de teste; null = nenhuma; undefined = o padrão).
+          Chega ao app aberto em tempo real, e vale também para os próximos goto(). */
+      setCatalog: async (c) => {
+        server.setRoute('/vendor/firebase/firebase-app-compat.js', fakeApp(c));
+        await ev(`window.__fakeFirestore && window.__fakeFirestore.setCollection('tarefas', ${JSON.stringify(seedDocs(c))})`);
+      },
       setRoute: (path, body) => server.setRoute(path, body),
     };
     await fn(b);

@@ -1,5 +1,5 @@
 /* B7-04: formulário de tarefas de volta na área do responsável, gravando no Firestore.
-   Regras no Node e o app com o Firestore de mentira ({ firestore: true }). */
+   Regras no Node e o app com o Firestore de mentira. */
 
 import assert from 'node:assert/strict';
 import { withBrowser, SENHAS } from './lib/harness.mjs';
@@ -155,6 +155,6 @@ await withBrowser(async (b) => {
   await b.shot('b7-04-area');
   await b.click('#manage-tasks [data-task-id="filhaLaura-estudar-piano"] .edit-task');
   await b.shot('b7-04-form');
-}, { firestore: true });
+});
 
 console.log('OK — formulario-tarefas');

@@ -125,7 +125,7 @@ await withBrowser(async (b) => {
   assert.equal(await b.ev(`document.querySelectorAll('#view-tasks .task.pending, #view-tasks .task.overdue').length`), 0, 'depois de reabrir continua tudo feito');
 
   assert.deepEqual(b.consoleErrors, [], 'sem erros no console');
-}, { firestore: true });
+});
 
 // ---------- Primeiro envio: o que o aparelho marcou antes da sincronização não se perde ----------
 await withBrowser(async (b) => {
@@ -144,6 +144,6 @@ await withBrowser(async (b) => {
   assert.ok(await b.ev(`localStorage.getItem('tarefinhas:v1:marcas-enviadas')`), 'envio feito uma vez só');
   assert.ok(await b.ev(`Boolean(JSON.parse(localStorage.getItem('tarefinhas:v1')).completions['filhaAnna-dentes@${today}'])`), 'e continua marcada aqui');
   assert.deepEqual(b.consoleErrors, []);
-}, { firestore: true });
+});
 
 console.log('OK — nuvem-marcacoes');

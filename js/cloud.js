@@ -10,7 +10,6 @@ const Cloud = (() => {
   let auth = null;
   let db = null;
   const TASKS = 'tarefas';          // B7-02: um documento por tarefa (id = id da tarefa)
-  const IMPORT_MARKER = ['meta', 'importacao']; // existe = o data/tarefas.json já foi importado
   const status = { ready: false, available: false, user: null };
   const listeners = [];
 
@@ -25,7 +24,15 @@ const Cloud = (() => {
       if (typeof firebase === 'undefined' || typeof FIREBASE_CONFIG === 'undefined') throw new Error('SDK ausente');
       if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       auth = firebase.auth();
-      if (typeof firebase.firestore === 'function') db = firebase.firestore();
+      if (typeof firebase.firestore === 'function') {
+        db = firebase.firestore();
+        // B7-06: banco guardado no aparelho (IndexedDB). Sem internet, o app lê o que já
+        // tinha e as gravações ficam na fila, inclusive se o app for fechado; quando a
+        // conexão volta, sobem sozinhas. synchronizeTabs: duas abas abertas não brigam.
+        // Tem de ser chamado antes de qualquer leitura ou gravação.
+        db.enablePersistence({ synchronizeTabs: true })
+          .catch((err) => console.warn('[Tarefinhas] Sem persistência offline neste navegador; segue só com a conexão.', err));
+      }
       status.available = true;
       auth.onAuthStateChanged((u) => {
         status.user = u ? { uid: u.uid, email: u.email || '' } : null;
@@ -87,22 +94,6 @@ const Cloud = (() => {
       (snap) => onDocs(snap.docs.map((d) => ({ ...d.data(), id: d.id })), { fromCache: snap.metadata.fromCache }),
       onError,
     );
-  }
-
-  /**
-   * Importação única do data/tarefas.json: grava os documentos e a marca meta/importacao
-   * de uma vez (batch). Se a marca já existe, não faz nada (devolve false), então apagar
-   * tarefas na nuvem nunca as traz de volta do arquivo. Dois aparelhos ao mesmo tempo
-   * gravam os mesmos ids, sem duplicar.
-   */
-  async function importTasksOnce(docs, origin) {
-    const marker = db.collection(IMPORT_MARKER[0]).doc(IMPORT_MARKER[1]);
-    if ((await marker.get()).exists) return false;
-    const batch = db.batch();
-    docs.forEach(({ id, ...data }) => batch.set(db.collection(TASKS).doc(id), data));
-    batch.set(marker, { feitaEm: firebase.firestore.FieldValue.serverTimestamp(), origem: origin, total: docs.length });
-    await batch.commit();
-    return true;
   }
 
   // ---------- Marcações e estrelas (B7-03) ----------
@@ -192,7 +183,7 @@ const Cloud = (() => {
 
   return {
     init, state, needsLogin, signIn, signOut, onChange, messageFor,
-    hasTasks, watchTasks, importTasksOnce,
+    hasTasks, watchTasks,
     watchMarks, saveMark, uploadMarks,
     saveTask, deleteTask,
     watchProfiles, saveProfile, uploadProfiles,

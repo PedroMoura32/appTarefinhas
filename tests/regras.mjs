@@ -1,5 +1,5 @@
 /* Regras sem navegador (rápido): tarefas fixas/avulsas/atrasadas, edição de perfis
-   e persistência. Roda direto no Node. O catálogo de tarefas (data/tarefas.json)
+   e persistência. Roda direto no Node. A leitura da lista de tarefas
    tem seus próprios testes em catalogo.mjs. */
 
 import assert from 'node:assert/strict';

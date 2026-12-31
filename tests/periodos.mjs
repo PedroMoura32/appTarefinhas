@@ -1,5 +1,5 @@
-/* Blocos Manhã / Tarde / Noite (B3-06). O período vem SÓ do campo "periodo" do
-   data/tarefas.json; tarefa sem ele (ou com valor errado) vai para "A qualquer hora",
+/* Blocos Manhã / Tarde / Noite (B3-06). O período vem SÓ do campo "periodo" da
+   tarefa; tarefa sem ele (ou com valor errado) vai para "A qualquer hora",
    nunca some. Atrasadas ficam num bloco próprio no topo. */
 
 import assert from 'node:assert/strict';
@@ -176,7 +176,7 @@ await withBrowser(async (b) => {
   await b.exit();
 
   // Sem nenhum período no arquivo: lista corrida, exatamente como antes
-  b.setCatalog(undefined);
+  await b.setCatalog(undefined);
   await b.reload();
   await b.card('Laura'); await b.figs(SENHAS.laura);
   assert.equal(await b.ev(`document.querySelectorAll('#view-tasks .task-block').length`), 0, 'sem blocos');

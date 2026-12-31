@@ -4,7 +4,7 @@
    Atenção: objetos e arrays criados lá dentro vêm de outro "realm" do Node, então
    compare-os com JSON (eqJSON abaixo) em vez de assert.deepStrictEqual.
 
-   loadLogic({ fetch }) permite simular o download do data/tarefas.json. */
+   loadLogic({ fetch }) permite trocar o fetch do sandbox. */
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

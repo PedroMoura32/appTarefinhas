@@ -1,8 +1,8 @@
 /* Servidor estático mínimo para testes que precisam de http://localhost
    (o service worker não funciona com o app aberto por file://).
    setOnline(false) faz o servidor derrubar as conexões, simulando o celular sem internet.
-   setRoute('/data/tarefas.json', texto) troca o conteúdo de um caminho (null = 404),
-   para os testes usarem um catálogo de tarefas próprio. */
+   setRoute(caminho, texto) troca o conteúdo de um caminho (null = 404); o harness usa
+   para entregar o Firebase de mentira com as tarefas de teste. */
 
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';

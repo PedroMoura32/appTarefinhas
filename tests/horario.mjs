@@ -94,7 +94,7 @@ await withBrowser(async (b) => {
   await b.exit();
 
   // ---- Com atrasada: não rola, o bloco vermelho do topo tem de ser visto ----
-  b.setCatalog(catalogo([{ id: 'filhaLaura-livro', titulo: 'Livro', inicio: isoOffset(-10), fim: isoOffset(-5), periodo: 'noite' }]));
+  await b.setCatalog(catalogo([{ id: 'filhaLaura-livro', titulo: 'Livro', inicio: isoOffset(-10), fim: isoOffset(-5), periodo: 'noite' }]));
   await b.reload();
   await setHour(b, 20);
   await b.card('Laura'); await b.figs(SENHAS.laura);

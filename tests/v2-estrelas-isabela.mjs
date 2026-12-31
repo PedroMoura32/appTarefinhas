@@ -73,9 +73,9 @@ await withBrowser(async (b) => {
   const today = await b.ev(`document.querySelector('#week-stars .star-day.today').dataset.day`);
   if (monday !== today) {
     await b.exit();
-    await b.ev(`(() => { const s = JSON.parse(localStorage.getItem('tarefinhas:v1'));
-      s.stars.filhaLaura[${JSON.stringify(monday)}] = true; localStorage.setItem('tarefinhas:v1', JSON.stringify(s)); })()`);
-    await b.reload();
+    // B7-06: as estrelas vêm da nuvem (dias/{perfil}_{dia})
+    await b.ev(`window.__fakeFirestore.setDoc('dias', 'filhaLaura_' + ${JSON.stringify(monday)}, { perfil: 'filhaLaura', dia: ${JSON.stringify(monday)}, marcadas: {}, estrela: true })`);
+    await b.sleep(300);
     await b.card('Laura'); await b.figs(SENHAS.laura);
     assert.equal(await starLabel(b), '2 estrelas nesta semana');
     assert.equal(await b.ev(`document.querySelector('#week-stars .star-day').classList.contains('earned')`), true);

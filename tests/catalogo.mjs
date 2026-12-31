@@ -1,36 +1,15 @@
-/* Catálogo de tarefas vindo do data/tarefas.json: leitura do arquivo, IDs fixos,
-   junção com as marcações do aparelho, limpeza das marcações órfãs e o que
-   acontece quando o download falha. Roda direto no Node (sem navegador). */
+/* Leitura da lista de tarefas (o "catálogo", no formato do antigo data/tarefas.json, que
+   hoje é montado a partir dos documentos do Firestore): validação, IDs fixos, junção com
+   as marcações do aparelho, limpeza das marcações órfãs, dados de versões antigas e lista
+   com erro. Roda direto no Node (sem navegador). */
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { REPO_ROOT } from './lib/harness.mjs';
 import { loadLogic, loadWithCatalog, eqJSON } from './lib/logic.mjs';
 import { catalogoTeste, catalogoTexto } from './lib/catalogo.mjs';
 
 const KEY = 'tarefinhas:v1';
 const CATALOG_KEY = 'tarefinhas:v1:catalogo';
 const today = () => loadLogic().Util.todayISO();
-
-// ---------- O data/tarefas.json de verdade está bom ----------
-{
-  const { Store } = loadLogic();
-  const text = readFileSync(join(REPO_ROOT, 'data', 'tarefas.json'), 'utf8');
-  const parsed = Store.parseCatalog(text);
-  assert.equal(parsed.error, undefined, `data/tarefas.json abre: ${parsed.error}`);
-  eqJSON(parsed.problems, [], 'data/tarefas.json sem itens ignorados');
-  const ids = parsed.tasks.map((t) => t.id);
-  assert.equal(new Set(ids).size, ids.length, 'IDs únicos');
-  for (const t of parsed.tasks) {
-    assert.ok(t.id.startsWith(`${t.profileId}-`), `ID no padrão perfil-tarefa: ${t.id}`);
-  }
-  for (const p of ['filhaAnna', 'filhaLaura']) {
-    assert.ok(parsed.tasks.some((t) => t.profileId === p), `tem tarefas de ${p}`);
-  }
-  assert.equal(parsed.tasks.some((t) => t.profileId === 'filhaIsabela'), false, 'B5-05: Isabela não tem tarefas (é o minijogo)');
-  assert.equal((JSON.parse(text).tarefas.filhaIsabela || []).length, 0, 'B5-05: nenhuma tarefa para a Isabela no arquivo (lista vazia pode)');
-}
 
 // ---------- B5-05: tarefas para a Isabela no arquivo são ignoradas com aviso ----------
 {
@@ -209,7 +188,7 @@ const today = () => loadLogic().Util.todayISO();
   assert.ok(JSON.parse(storage[KEY]).profiles.some((p) => p.id === 'filhaLaura'), 'migração foi salva');
 }
 
-// ---------- Arquivo quebrado depois de um bom: mantém a última versão ----------
+// ---------- Lista quebrada depois de uma boa: mantém a última versão ----------
 {
   const { Util, Store, Tasks, logged } = loadLogic();
   const t = Util.todayISO();
@@ -220,51 +199,7 @@ const today = () => loadLogic().Util.todayISO();
   assert.equal(s.tasks.length, n, 'continua com as tarefas que tinha');
   assert.match(s.catalog.error, /JSON válido/, 'guarda o motivo para mostrar ao responsável');
   assert.ok(Object.keys(s.completions).length > 0, 'não apaga marcações');
-  assert.ok(logged.some((m) => m.includes('ignorado')));
-}
-
-// ---------- Download (refreshTasks) ----------
-{
-  const t = today();
-  let calls = 0;
-  let mode = 'ok';
-  const fakeFetch = async (url, init) => {
-    calls++;
-    assert.equal(url, 'data/tarefas.json');
-    assert.equal(init.cache, 'no-store', 'não usa cópia velha do cache HTTP');
-    if (mode === 'offline') throw new TypeError('Failed to fetch');
-    if (mode === '404') return { ok: false, status: 404, text: async () => '' };
-    return { ok: true, status: 200, text: async () => catalogoTexto() };
-  };
-  const { Store, Tasks } = loadLogic({ fetch: fakeFetch });
-
-  // Primeiro acesso já sem internet: não quebra, só avisa
-  mode = 'offline';
-  const s0 = Store.load();
-  assert.equal(await Store.refreshTasks(s0), false);
-  eqJSON(s0.tasks, []);
-  assert.match(s0.catalog.error, /Ainda não consegui baixar/);
-
-  // Com internet: baixa, aplica e guarda a cópia
-  mode = 'ok';
-  const s1 = Store.load();
-  assert.equal(await Store.refreshTasks(s1), true);
-  assert.equal(s1.catalog.status, 'fresh');
-  assert.equal(s1.catalog.error, null);
-  Tasks.toggle(s1, s1.tasks[0], t);
-  Store.save(s1);
-
-  // Abre de novo sem internet (ou com erro no servidor): usa a cópia guardada
-  for (const m of ['offline', '404']) {
-    mode = m;
-    const s2 = Store.load();
-    assert.equal(s2.catalog.status, 'cache', `${m}: começa da cópia`);
-    assert.equal(await Store.refreshTasks(s2), false);
-    assert.equal(s2.tasks.length, s1.tasks.length, `${m}: mantém as tarefas`);
-    assert.equal(Tasks.statusFor(s2, s2.tasks[0], t), 'done', `${m}: mantém a marcação`);
-    assert.match(s2.catalog.error, /Sem conexão/);
-  }
-  assert.equal(calls, 4);
+  assert.ok(logged.some((m) => m.includes('ignorada')));
 }
 
 console.log('OK — catalogo');
