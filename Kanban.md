@@ -30,6 +30,12 @@ Atualizado em: 31/12/2026
 - Pronto quando: a definir com o Pedro numa versão futura; ideia: tarefas valem pontos, o responsável cadastra prêmios com preço (ex.: sorvete = 20 pontos) e registra as trocas, e a criança vê o saldo e o que falta para cada prêmio
 - Nota: pedido do Pedro em 25/12/2026 como evolução das estrelas (B5-01). Pontos de trabalho levantados: (1) saldo que precisa de histórico confiável (ganhos e gastos), não só um número, para não "sumir ponto" ao editar/excluir tarefa ou desmarcar; (2) regras a decidir: pontos por tarefa ou por dia, atrasada vale?, desmarcar depois de trocar; (3) telas novas: cadastro de prêmios e trocas na área parental, saldo/vitrine para a criança (a Anna não lê números); (4) tudo fica só no aparelho — trocar de celular ou limpar dados zera o saldo, o que dói mais com pontos que com estrelas; vale pensar em exportar/importar antes. As estrelas já gravadas por dia podem virar a base dos pontos
 
+## Em andamento
+
+## Impedimento
+
+## Concluído
+
 ### B5-05 · Minijogo de repetir a sequência de bichinhos (perfil da Isabela)
 - Bloco: B5 · Versão 2
 - Prioridade: Baixa
@@ -38,12 +44,9 @@ Atualizado em: 31/12/2026
 - Nota: como parte deste trabalho, remova as tarefas da Isabela do `data/tarefas.json` (a seção `filhaIsabela`), já que o perfil dela não terá mais lista de tarefas
 - Nota: a validar depois — (1) a espera de 5 min é só ponto de partida; (2) estender além de 6 bichinhos só se ele quiser; (3) nada muda na segurança: o perfil dela continua sendo aberto pela Laura ou pelo responsável, e ela não sai sozinha
 - Nota: reaproveita o painel de bichinhos da senha e o confete; não mexe nas tarefas das outras filhas nem na segurança
-
-## Em andamento
-
-## Impedimento
-
-## Concluído
+- Nota: feito em 31/12/2026, publicado como v17. Decisões do Pedro nas ambiguidades: (a) a saída segue o B6-07 — a Isabela sai sem senha; a frase "não sai sozinha" da nota acima ficou superada; (b) a espera de 5 min mostra uma tela de descanso com contagem e fica salva no aparelho (fechar e abrir o app não pula); (c) interrompido no meio, continua de onde parou; (d) sem bichinho repetido dentro de uma sequência
+- Nota: regras em `js/game.js` (`Game.SIZES`, `REST_MS`, `current`, `tap`), progresso em `state.game` no localStorage; perfil da Isabela ganhou `mode: 'game'` (segue o código via `syncProfileRules`). Tela `#view-game` no `js/app.js`: modelo e campos nas mesmas colunas, painel dos bichinhos da senha, piscada vermelha + som curto gerado na hora (Web Audio, sem arquivo), confete por rodada e final maior, ~1,3 s mostrando a sequência completa verde antes da próxima. Seção `filhaIsabela` saiu do `data/tarefas.json`; tarefas para ela no arquivo são ignoradas com aviso; a área do responsável mostra "Minijogo dos bichinhos" no lugar das estrelas e não lista a Isabela nas tarefas
+- Nota: testes em `tests/minijogo.mjs` (regras no Node e a tela no Chrome, jogando as 10 sequências até o descanso); `catalogo.mjs` e `v2-estrelas-isabela.mjs` atualizados
 
 ### B6-07 · Anna e Isabela saem sem senha; perfis centralizados na tela inicial
 - Bloco: B6 · Ajustes visuais

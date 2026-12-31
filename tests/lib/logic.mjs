@@ -33,13 +33,13 @@ export function loadLogic(opts = {}) {
     clearTimeout,
   };
   vm.createContext(ctx);
-  for (const file of ['util', 'store', 'tasks']) {
+  for (const file of ['util', 'store', 'tasks', 'game']) {
     const code = readFileSync(join(REPO_ROOT, 'js', `${file}.js`), 'utf8')
       // "const Util = ..." no topo vira global do contexto, para os outros arquivos enxergarem
       .replace(/^const (\w+) =/m, 'globalThis.$1 =');
     vm.runInContext(code, ctx, { filename: `${file}.js` });
   }
-  return { Util: ctx.Util, Store: ctx.Store, Tasks: ctx.Tasks, storage: data, logged };
+  return { Util: ctx.Util, Store: ctx.Store, Tasks: ctx.Tasks, Game: ctx.Game, storage: data, logged };
 }
 
 /** Store.load() já com o catálogo de teste aplicado (como depois do download na abertura). */

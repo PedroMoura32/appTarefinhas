@@ -53,7 +53,8 @@ const Store = (() => {
       },
       {
         id: 'filhaIsabela', name: 'Isabela', avatar: '🌈', color: '#fff09e',
-        role: 'child', level: 2, lockedIn: false, layout: 'icons',
+        // B5-05: em vez de lista de tarefas, o perfil dela abre direto o minijogo (js/game.js).
+        role: 'child', level: 2, lockedIn: false, layout: 'icons', mode: 'game',
         secret: { type: 'none' },
       },
       {
@@ -74,6 +75,8 @@ const Store = (() => {
       stars: {},
       // B6-04: ordem das tarefas que cada filha montou arrastando — { [profileId]: [ids] }
       order: {},
+      // B5-05: progresso do minijogo (sequência atual e descanso) — { [profileId]: {...} }
+      game: {},
       security: { attempts: 0, lockoutUntil: 0 },
     };
   }
@@ -150,13 +153,19 @@ const Store = (() => {
     }
     if (!isObject(data) || !isObject(data.tarefas)) return { error: 'falta o bloco "tarefas" no arquivo' };
 
-    const childIds = new Set(profiles.filter((p) => p.role === 'child').map((p) => p.id));
+    // Perfis com minijogo (B5-05: Isabela) não têm lista de tarefas.
+    const gameIds = new Set(profiles.filter((p) => p.role === 'child' && p.mode === 'game').map((p) => p.id));
+    const childIds = new Set(profiles.filter((p) => p.role === 'child' && !gameIds.has(p.id)).map((p) => p.id));
     const tasks = [];
     const problems = [];
     const seen = new Set();
     const keepIds = new Set(); // ids citados no arquivo, mesmo com problema: não apaga as marcações deles
 
     for (const [profileId, list] of Object.entries(data.tarefas)) {
+      if (gameIds.has(profileId)) {
+        if (Array.isArray(list) && list.length) problems.push(`"${profileId}" usa o minijogo e não tem lista de tarefas; as tarefas desse perfil foram ignoradas`);
+        continue;
+      }
       if (!childIds.has(profileId)) { problems.push(`perfil "${profileId}" não existe; use ${[...childIds].join(', ')}`); continue; }
       if (!Array.isArray(list)) { problems.push(`"${profileId}" precisa ser uma lista [ ... ]`); continue; }
       for (const raw of list) {
@@ -295,7 +304,7 @@ const Store = (() => {
   }
 
   /**
-   * Papel, nível, "não sai sozinha" e layout são regras do app, não edições feitas no
+   * Papel, nível, "não sai sozinha", layout e modo (minijogo) são regras do app, não edições feitas no
    * aparelho (a área parental só edita nome, avatar, cor e senha): seguem sempre o
    * código, para que uma mudança aqui (ex.: B6-07, a Anna sair sem senha) chegue a quem
    * já tem o app instalado.
@@ -305,7 +314,7 @@ const Store = (() => {
     for (const def of defaultProfiles()) {
       const profile = state.profiles.find((p) => p.id === def.id);
       if (!profile) continue;
-      for (const field of ['role', 'level', 'lockedIn', 'layout']) {
+      for (const field of ['role', 'level', 'lockedIn', 'layout', 'mode']) {
         if (profile[field] !== def[field]) { profile[field] = def[field]; changed = true; }
       }
     }
@@ -322,6 +331,7 @@ const Store = (() => {
     }
     if (!isObject(state.stars)) { state.stars = {}; changed = true; }
     if (!isObject(state.order)) { state.order = {}; changed = true; }
+    if (!isObject(state.game)) { state.game = {}; changed = true; }
     if ('tasks' in state) { delete state.tasks; changed = true; }
     if (syncProfileRules(state)) changed = true;
     return changed;
@@ -330,8 +340,8 @@ const Store = (() => {
   /** Grava só o estado do aparelho (sem as tarefas, que vêm do JSON). */
   function save(state) {
     try {
-      const { schema, profiles, completions, stars, order, security } = state;
-      localStorage.setItem(KEY, JSON.stringify({ schema, profiles, completions, stars, order, security }));
+      const { schema, profiles, completions, stars, order, game, security } = state;
+      localStorage.setItem(KEY, JSON.stringify({ schema, profiles, completions, stars, order, game, security }));
       return true;
     } catch (err) {
       console.error('[Tarefinhas] Falha ao salvar', err);

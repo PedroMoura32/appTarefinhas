@@ -32,8 +32,8 @@ await withBrowser(async (b) => {
   await b.figs(SENHAS.laura);
   assert.equal(await b.h1(), 'Olá, Isabela!', 'senha da Laura abre a Isabela');
   assert.ok(await b.cleanText(), 'sem "null" escrito na tela da Isabela');
-  assert.equal(await b.ev(`!!document.querySelector('${V} .task-list.icons')`), true, 'ícones grandes');
-  assert.equal(await b.ev(`document.querySelectorAll('${V} .btn-soft').length`), 0, 'Isabela não abre outros perfis');
+  assert.equal(await b.view(), 'view-game', 'B5-05: Isabela vai direto ao minijogo');
+  assert.equal(await b.ev(`document.querySelectorAll('#view-game .btn-soft').length`), 0, 'Isabela não abre outros perfis');
   await b.shot('isabela');
 
   // B6-07: sai sozinha para a tela inicial (lá os outros perfis pedem senha)
@@ -89,7 +89,8 @@ await withBrowser(async (b) => {
   const isaSecret = await b.ev(`document.querySelector('#manage-secrets [data-profile-id="filhaIsabela"]').textContent`);
   assert.match(isaSecret, /Sem senha própria: abre com a senha de Laura ou do responsável/);
   assert.equal(await b.ev(`!!document.querySelector('#manage-secrets [data-profile-id="filhaIsabela"] .btn')`), false, 'sem botão Trocar');
-  assert.ok(await b.ev(`[...document.querySelectorAll('#manage-tasks .chip')].some(c => c.textContent.includes('Isabela'))`), 'dá para cadastrar tarefas da Isabela');
+  assert.equal(await b.ev(`[...document.querySelectorAll('#manage-tasks .chip')].some(c => c.textContent.includes('Isabela'))`), false, 'B5-05: Isabela não aparece na lista de tarefas');
+  assert.match(await b.ev(`document.querySelector('#manage-profiles [data-profile-id="filhaIsabela"] .week-count').textContent`), /Minijogo/);
   await b.exit();
 
   // ---------- Migração: dados de antes da Isabela ----------

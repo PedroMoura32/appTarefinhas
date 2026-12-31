@@ -1,7 +1,8 @@
 /* Catálogo de tarefas dos testes, no mesmo formato do data/tarefas.json.
    As avulsas têm datas relativas a hoje, para os testes valerem em qualquer dia:
    - "Regar a plantinha" (Anna) vale de hoje a daqui 3 dias;
-   - "Devolver o livro da biblioteca" (Laura) venceu ontem, então aparece atrasada. */
+   - "Devolver o livro da biblioteca" (Laura) venceu ontem, então aparece atrasada.
+   A Isabela não tem tarefas: o perfil dela é o minijogo (B5-05). */
 
 export function isoOffset(n) {
   const d = new Date();
@@ -26,10 +27,6 @@ export function catalogoTeste() {
         { id: 'filhaLaura-mochila', icone: '🎒', titulo: 'Arrumar a mochila', dias: ['dom', 'seg', 'ter', 'qua', 'qui'] },
         { id: 'filhaLaura-ajudar-irma', icone: '🧸', titulo: 'Ajudar a irmãzinha a guardar os brinquedos', dias: 'todos' },
         { id: 'filhaLaura-livro-biblioteca', icone: '📕', titulo: 'Devolver o livro da biblioteca', inicio: isoOffset(-5), fim: isoOffset(-1) },
-      ],
-      filhaIsabela: [
-        { id: 'filhaIsabela-dentes', icone: '🪥', titulo: 'Escovar os dentes', dias: 'todos' },
-        { id: 'filhaIsabela-brinquedos', icone: '🧸', titulo: 'Guardar os brinquedos', dias: 'todos' },
       ],
     },
   };

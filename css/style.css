@@ -713,3 +713,61 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 @media (prefers-reduced-motion: reduce) {
   .task-check.hint { animation: none; box-shadow: 0 0 0 4px rgba(255, 122, 89, 0.45); }
 }
+
+/* ---------- Minijogo de repetir os bichinhos (B5-05) ---------- */
+.game-progress { display: flex; justify-content: center; gap: 8px; margin: 4px 0 16px; }
+.game-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
+.game-dot.done { background: var(--ok); }
+.game-dot.now { background: var(--accent); transform: scale(1.25); }
+
+.game-board {
+  max-width: 520px;
+  margin: 0 auto 20px;
+  padding: 16px 12px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* As duas fileiras usam as mesmas colunas: cada campo fica bem embaixo do seu bichinho. */
+.game-row { display: grid; gap: 8px; justify-content: center; }
+.game-model { margin-bottom: 10px; }
+
+.game-cell {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: clamp(30px, 12vw, 64px);
+  border-radius: 18px;
+  line-height: 1;
+}
+.game-board[data-size="5"] .game-cell, .game-board[data-size="6"] .game-cell { font-size: clamp(24px, 7.5vw, 46px); border-radius: 14px; }
+
+.game-cell.model { background: var(--bg); }
+.slot-cell { background: var(--surface); border: 3px dashed var(--line); }
+.slot-cell.now { border-color: var(--accent); border-style: solid; }
+.slot-cell.ok { background: var(--ok-soft); border: 3px solid var(--ok); }
+.slot-cell.wrong { animation: game-wrong 0.5s ease; }
+
+@keyframes game-wrong {
+  0%, 100% { background: var(--surface); border-color: var(--accent); transform: translateX(0); }
+  20% { background: #ffd6d6; border-color: var(--danger); transform: translateX(-6px); }
+  45% { background: #ffd6d6; border-color: var(--danger); transform: translateX(6px); }
+  70% { transform: translateX(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot-cell.wrong { animation: none; background: #ffd6d6; border-color: var(--danger); }
+}
+
+.game-rest {
+  max-width: 420px;
+  margin: 24px auto;
+  padding: 32px 20px;
+  text-align: center;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.game-rest-icon { font-size: 5rem; line-height: 1; }
+.game-rest-title { margin: 12px 0 4px; font-size: 1.3rem; font-weight: 800; }
+.game-rest-clock { margin: 16px 0 0; font-size: 2rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }

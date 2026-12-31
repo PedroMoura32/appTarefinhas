@@ -17,7 +17,7 @@
 
   // ---------- Infra ----------
 
-  const VIEWS = ['home', 'unlock', 'tasks', 'parent', 'secret', 'profile'];
+  const VIEWS = ['home', 'unlock', 'tasks', 'game', 'parent', 'secret', 'profile'];
 
   function show(name) {
     const target = document.getElementById(`view-${name}`);
@@ -55,6 +55,7 @@
   const BACK_ACTION = {
     unlock: () => cancelUnlock(),
     tasks: () => exitProfile(profileById(session.current)),
+    game: () => exitProfile(profileById(session.current)),
     parent: () => goHome(),
     secret: () => closeSecretEditor(),
     profile: () => closeProfileEditor(),
@@ -133,6 +134,7 @@
 
   function goHome() {
     session.current = null;
+    stopGameTimers();
     if (drag) endDrag(); // inatividade ou app em segundo plano no meio do arrasto: só solta
     session.unlock = null;
     session.secretEdit = null;
@@ -176,6 +178,7 @@
   function openProfile(profile) {
     session.current = profile.id;
     if (profile.role === 'parent') renderParent();
+    else if (profile.mode === 'game') renderGame(); // B5-05: Isabela vai direto ao minijogo
     else renderTasks();
   }
 
@@ -648,10 +651,11 @@
   function renderParent() {
     const today = Util.todayISO();
     const kids = state.profiles.filter((p) => p.role === 'child');
-    if (!kids.some((k) => k.id === session.parentKid)) session.parentKid = kids[0].id;
+    const taskKids = kids.filter((p) => p.mode !== 'game'); // B5-05: a Isabela joga, não tem tarefas
+    if (!taskKids.some((k) => k.id === session.parentKid)) session.parentKid = taskKids[0].id;
     const selected = profileById(session.parentKid);
     const kidTasks = state.tasks.filter((t) => t.profileId === selected.id);
-    const overdue = kids.flatMap((kid) => Tasks.forProfile(state, kid.id, today)
+    const overdue = taskKids.flatMap((kid) => Tasks.forProfile(state, kid.id, today)
       .filter((i) => i.status === Tasks.OVERDUE)
       .map((i) => ({ ...i, kid })));
     const root = document.getElementById('view-parent');
@@ -671,6 +675,7 @@
           el('div', { class: 'row-main' },
             el('div', { class: 'row-title' }, kid.name),
             el('div', { class: 'muted small week-count' }, (() => {
+              if (kid.mode === 'game') return '🧩 Minijogo dos bichinhos';
               const n = Tasks.weekStars(state, kid.id, today).filter((d) => d.earned).length;
               return `⭐ ${n} nesta semana`;
             })())),
@@ -684,7 +689,7 @@
       el('section', { class: 'card', id: 'manage-tasks' },
         el('h2', {}, 'Tarefas'),
         catalogInfo(),
-        el('div', { class: 'chips' }, kids.map((kid) => el('button', {
+        el('div', { class: 'chips' }, taskKids.map((kid) => el('button', {
           type: 'button',
           class: `chip${kid.id === selected.id ? ' is-on' : ''}`,
           'aria-pressed': String(kid.id === selected.id),
@@ -972,6 +977,141 @@
     persist();
     toast(`“${task.title}” marcada como feita.`);
     renderParent();
+  }
+
+  // ---------- Minijogo de repetir os bichinhos (B5-05) ----------
+  // A sequência fica em cima, sempre à vista, e os campos logo abaixo, um sob o outro.
+  // Ela toca nos bichinhos do painel da senha: acerto trava o campo (verde) e libera o
+  // próximo; erro pisca o campo em vermelho com um som curto e ela tenta de novo.
+  // Regras e progresso em js/game.js; o progresso fica salvo, então continua de onde parou.
+
+  const ROUND_PAUSE_MS = 1300; // tempo para ver a sequência completa (verde) antes da próxima
+  let gameTimers = { pause: null, rest: null };
+  let gameShown = null; // { sequence, round } que acabou de ser completada (fica à vista, verde, na pausa)
+
+  function stopGameTimers() {
+    clearTimeout(gameTimers.pause);
+    clearInterval(gameTimers.rest);
+    gameTimers = { pause: null, rest: null };
+    gameShown = null;
+  }
+
+  function renderGame(flash = false) {
+    const profile = profileById(session.current);
+    const s = Game.current(state, profile.id);
+    persist(); // um jogo novo sorteado agora precisa ficar salvo
+    const root = document.getElementById('view-game');
+
+    const header = el('header', { class: 'topbar' },
+      el('div', { class: 'who' },
+        avatar(profile, 'who-avatar'),
+        el('div', { class: 'who-text' }, el('h1', {}, `Olá, ${profile.name}!`))),
+      el('button', { type: 'button', class: 'btn-exit', onclick: () => exitProfile(profile) },
+        el('span', { 'aria-hidden': 'true' }, '🚪'), 'Sair'));
+
+    if (s.mode === 'rest' && !gameShown) {
+      fill(root, header,
+        el('section', { class: 'game-rest', id: 'game-rest' },
+          el('div', { class: 'game-rest-icon', 'aria-hidden': 'true' }, '😴'),
+          el('p', { class: 'game-rest-title' }, 'Os bichinhos estão descansando'),
+          el('p', { class: 'muted' }, 'Volte daqui a pouco para brincar de novo!'),
+          el('p', { class: 'game-rest-clock', id: 'game-rest-clock' }, restClock(s.restUntil))));
+      show('game');
+      clearInterval(gameTimers.rest);
+      gameTimers.rest = setInterval(() => {
+        if (currentView !== 'game') return;
+        if (s.restUntil <= Date.now()) { clearInterval(gameTimers.rest); renderGame(); return; }
+        const clock = document.getElementById('game-rest-clock');
+        if (clock) clock.textContent = restClock(s.restUntil);
+      }, 1000);
+      return;
+    }
+
+    // Na pausa depois de uma rodada, mostra a sequência que acabou de ser completada, toda verde.
+    const sequence = gameShown ? gameShown.sequence : s.sequence;
+    const filled = gameShown ? sequence.length : s.filled;
+    const round = gameShown ? gameShown.round : s.round; // rodada mostrada (começa em 0)
+    const total = Game.SIZES.length;
+    const cols = `grid-template-columns: repeat(${sequence.length}, minmax(0, 96px))`;
+
+    fill(root, header,
+      el('div', { class: 'game-progress', 'aria-label': `Sequência ${round + 1} de ${total}` },
+        Array.from({ length: total }, (_, i) => el('span', {
+          class: `game-dot${i < round || (gameShown && i === round) ? ' done' : ''}${!gameShown && i === round ? ' now' : ''}`,
+        }))),
+      el('section', { class: 'game-board', 'data-size': String(sequence.length) },
+        el('div', { class: 'game-row game-model', style: cols, 'aria-label': 'Sequência para copiar' },
+          sequence.map((animal) => el('span', { class: 'game-cell model' }, animal))),
+        el('div', { class: 'game-row game-slots', style: cols, 'aria-label': `${filled} de ${sequence.length} certos` },
+          sequence.map((animal, i) => el('span', {
+            class: `game-cell slot-cell${i < filled ? ' ok' : ''}${i === filled ? ' now' : ''}${flash && i === filled ? ' wrong' : ''}`,
+          }, i < filled ? animal : '')))),
+      el('div', { class: 'pad-wrap' },
+        el('div', { class: 'figure-pad game-pad' }, Store.ANIMALS.map((animal) => el('button', {
+          type: 'button', class: 'figure-btn', disabled: Boolean(gameShown),
+          'aria-label': `Bichinho ${animal}`, onclick: (e) => onGameTap(animal, e.currentTarget),
+        }, animal)))),
+    );
+    show('game');
+  }
+
+  function restClock(until) {
+    const secs = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+    return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  }
+
+  function onGameTap(animal, button) {
+    if (gameShown) return; // pausa entre rodadas
+    const profile = profileById(session.current);
+    const before = Game.current(state, profile.id);
+    const result = Game.tap(state, profile.id, animal);
+    if (result === null) { renderGame(); return; }
+    if (result === 'wrong') { // aviso leve: pisca vermelho e um som curto, sem pontos e sem travar
+      wrongSound();
+      renderGame(true);
+      return;
+    }
+    persist();
+    if (result === 'right') { renderGame(); return; }
+
+    // Completou a sequência: confete, mostra ela toda verde e passa para a próxima.
+    gameShown = { sequence: before.sequence, round: before.round };
+    renderGame();
+    const board = document.querySelector('#view-game .game-slots');
+    const r = (board || button).getBoundingClientRect();
+    if (result === 'gameDone') {
+      Confetti.burst(window.innerWidth / 2, window.innerHeight * 0.35, 150);
+      toast('Você montou todos os bichinhos! 🎉');
+    } else {
+      Confetti.burst(r.left + r.width / 2, r.top + r.height / 2, 60);
+    }
+    gameTimers.pause = setTimeout(() => {
+      gameShown = null;
+      if (currentView === 'game' && session.current === profile.id) renderGame();
+    }, ROUND_PAUSE_MS);
+  }
+
+  /** Som curto e baixinho para o erro (sem arquivo de áudio: gerado na hora). */
+  let audioCtx = null;
+  function wrongSound() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = audioCtx || new Ctx();
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(330, t);
+      osc.frequency.exponentialRampToValueAtTime(196, t + 0.18);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.25);
+      window.__tarefinhasBeeps = (window.__tarefinhasBeeps || 0) + 1; // para os testes
+    } catch (_) { /* sem som não é problema */ }
   }
 
   // ---------- Tarefas do data/tarefas.json ----------

@@ -25,9 +25,25 @@ const today = () => loadLogic().Util.todayISO();
   for (const t of parsed.tasks) {
     assert.ok(t.id.startsWith(`${t.profileId}-`), `ID no padrão perfil-tarefa: ${t.id}`);
   }
-  for (const p of ['filhaAnna', 'filhaLaura', 'filhaIsabela']) {
+  for (const p of ['filhaAnna', 'filhaLaura']) {
     assert.ok(parsed.tasks.some((t) => t.profileId === p), `tem tarefas de ${p}`);
   }
+  assert.equal(parsed.tasks.some((t) => t.profileId === 'filhaIsabela'), false, 'B5-05: Isabela não tem tarefas (é o minijogo)');
+  assert.equal('filhaIsabela' in JSON.parse(text).tarefas, false, 'B5-05: seção filhaIsabela saiu do arquivo');
+}
+
+// ---------- B5-05: tarefas para a Isabela no arquivo são ignoradas com aviso ----------
+{
+  const { Store } = loadLogic();
+  const r = Store.parseCatalog(JSON.stringify({ tarefas: {
+    filhaAnna: [{ id: 'filhaAnna-a', titulo: 'A', icone: '🪥', dias: 'todos' }],
+    filhaIsabela: [{ id: 'filhaIsabela-x', titulo: 'X', icone: '🧸', dias: 'todos' }],
+  } }));
+  eqJSON(r.tasks.map((t) => t.id), ['filhaAnna-a']);
+  assert.equal(r.problems.length, 1);
+  assert.match(r.problems[0], /filhaIsabela.*minijogo/);
+  const vazio = Store.parseCatalog(JSON.stringify({ tarefas: { filhaAnna: [{ id: 'filhaAnna-a', titulo: 'A', icone: '🪥', dias: 'todos' }], filhaIsabela: [] } }));
+  eqJSON(vazio.problems, [], 'lista vazia da Isabela não gera aviso');
 }
 
 // ---------- Formato do arquivo ----------
@@ -109,7 +125,7 @@ const today = () => loadLogic().Util.todayISO();
   Tasks.toggle(s, dentes, t);
   Tasks.toggle(s, cama, t);
   Store.save(s);
-  eqJSON(Object.keys(JSON.parse(storage[KEY])).sort(), ['completions', 'order', 'profiles', 'schema', 'security', 'stars'],
+  eqJSON(Object.keys(JSON.parse(storage[KEY])).sort(), ['completions', 'game', 'order', 'profiles', 'schema', 'security', 'stars'],
     'localStorage guarda só o estado do aparelho');
 
   // O arquivo muda: título editado, "cama" sai, tarefa nova entra

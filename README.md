@@ -28,13 +28,12 @@ As tarefas ficam em [`data/tarefas.json`](data/tarefas.json), separadas por perf
       { "id": "filhaLaura-licao", "icone": "📚", "titulo": "Fazer a lição de casa", "dias": "seg-sex" },
       { "id": "filhaLaura-mochila", "icone": "🎒", "titulo": "Arrumar a mochila", "dias": ["dom", "seg", "ter", "qua", "qui"] },
       { "id": "filhaLaura-livro", "icone": "📕", "titulo": "Devolver o livro da biblioteca", "inicio": "2027-01-05", "fim": "2027-01-09" }
-    ],
-    "filhaIsabela": []
+    ]
   }
 }
 ```
 
-Perfis: `filhaAnna` = Anna, `filhaLaura` = Laura, `filhaIsabela` = Isabela.
+Perfis: `filhaAnna` = Anna, `filhaLaura` = Laura. A Isabela (`filhaIsabela`) não tem lista de tarefas: o perfil dela é o minijogo dos bichinhos (veja abaixo). Tarefas colocadas para ela no arquivo são ignoradas, com aviso na área do responsável.
 
 | Campo | O que é |
 | --- | --- |
@@ -51,6 +50,12 @@ Cuidados:
 - Uma tarefa com erro (dia escrito errado, data em outro formato, id repetido) é pulada e as outras continuam funcionando. A **Área do Responsável → Tarefas** mostra o aviso do que foi ignorado e de quando a lista foi atualizada.
 - Se o arquivo inteiro ficar inválido (uma vírgula ou aspas faltando), o app ignora a versão nova e continua com a última que funcionou, também com aviso na Área do Responsável. Para conferir antes do commit: `node tests/catalogo.mjs`.
 - Sem internet, o app usa a última versão do arquivo que conseguiu baixar.
+
+## Minijogo da Isabela
+
+O perfil da Isabela abre direto um minijogo, sem lista de tarefas. A sequência de bichinhos aparece em cima e os campos logo abaixo, um sob o outro; ela toca nos bichinhos do painel da senha para copiar a mesma ordem. Acerto deixa o campo verde e libera o próximo; erro dá uma piscada vermelha e um som curto, e ela tenta de novo (sem pontos e sem travar).
+
+São 10 sequências: 2, 3, 4, 5 e 6 bichinhos, duas vezes cada, sempre com bichinhos diferentes entre si. Cada rodada solta confete e a última solta o confete final. Depois disso o jogo descansa por 5 minutos (vale mesmo fechando o app) e volta com um jogo novo. Se ela sair no meio, continua de onde parou. Tudo fica só no aparelho.
 
 ## Senhas padrão
 
@@ -73,6 +78,7 @@ js/util.js            datas locais e helper de DOM
 data/tarefas.json     as tarefas de cada filha (edite aqui)
 js/store.js           estado do aparelho (localStorage) e leitura do data/tarefas.json
 js/tasks.js           regras: fixa, avulsa e atrasada
+js/game.js            minijogo de repetir os bichinhos (perfil da Isabela)
 js/app.js             telas, senha, bloqueio por inatividade, botão voltar
 js/pwa.js             service worker e botão "Instalar app"
 sw.js                 cache offline + checagem diária de atualização
