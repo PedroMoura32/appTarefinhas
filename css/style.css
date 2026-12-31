@@ -68,7 +68,9 @@ h1 {
 /* ---------- Tela inicial ---------- */
 
 .home-head { text-align: center; margin: 24px 0 32px; }
-.home-head .logo { font-size: 3rem; margin-bottom: 8px; }
+.home-head .logo { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:8px; }
+.home-head .logo-mark { flex:none; }
+.home-head .logo-word { font-family:"Fredoka", system-ui, sans-serif; font-weight:600; font-size:1.9rem; letter-spacing:.2px; }
 
 /* B6-07: cartões centralizados (a Isabela, sozinha na segunda linha, fica no meio). */
 .profile-grid {

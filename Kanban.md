@@ -36,6 +36,12 @@ Atualizado em: 31/12/2026
 
 ## Concluído
 
+### B6-08 · Logo do bichinho com o nome na tela inicial
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Média
+- Pronto quando: a tela inicial mostra o ícone do bichinho ao lado do nome "Tarefinhas" (fonte arredondada Fredoka) no lugar do emoji ✅; sem internet, o nome aparece numa fonte do sistema
+- Nota: 31/12/2026 — pedido do Pedro, com o desenho em `docs/logo-tarefinhas.svg`. SVG embutido no `index.html` (sem arquivo extra para o cache) e fonte carregada do Google Fonts; o service worker ignora pedidos de outros endereços, então a fonte fica com o cache do navegador. O nome usa a cor do texto do tema. Nenhum teste dependia do emoji antigo. Publicado como v20
+
 ### B3-07 · Bloco do horário de agora em evidência
 - Bloco: B3 · Área do responsável
 - Prioridade: Média

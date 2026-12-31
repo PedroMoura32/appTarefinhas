@@ -12,6 +12,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Tarefinhas">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 
   <!-- B2-04: qualquer erro não previsto mostra um jeito gentil de recomeçar, em vez de
@@ -67,7 +70,19 @@
     <!-- Tela inicial: escolha de perfil (RF01) -->
     <section id="view-home" class="view">
       <header class="home-head">
-        <div class="logo" aria-hidden="true">✅</div>
+        <div class="logo" aria-label="Tarefinhas">
+          <svg class="logo-mark" width="46" height="46" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="2" y="2" width="60" height="60" rx="18" fill="#a9c1ff"/>
+            <ellipse cx="22" cy="24" rx="8" ry="11" fill="#7f9cf0"/>
+            <ellipse cx="42" cy="24" rx="8" ry="11" fill="#7f9cf0"/>
+            <circle cx="32" cy="34" r="16" fill="#ffffff"/>
+            <circle cx="26.5" cy="32" r="2.6" fill="#3b3340"/>
+            <circle cx="37.5" cy="32" r="2.6" fill="#3b3340"/>
+            <ellipse cx="32" cy="38.5" rx="3.4" ry="2.4" fill="#3b3340"/>
+            <path d="M32 40.9 v3" stroke="#3b3340" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="logo-word">Tarefinhas</span>
+        </div>
         <h1>Quem vai fazer as tarefinhas?</h1>
       </header>
       <div id="profile-grid" class="profile-grid"></div>
