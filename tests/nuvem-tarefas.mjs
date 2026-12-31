@@ -80,7 +80,7 @@ await withBrowser(async (b) => {
 
   // Área do responsável diz de onde vêm as tarefas
   await b.parentLogin();
-  assert.match(await b.ev(`document.getElementById('catalog-source').textContent`), /vêm da nuvem \(Firestore\)/);
+  assert.match(await b.ev(`document.getElementById('catalog-source').textContent`), /ficam na nuvem/);
 
   // Reabrir: não importa de novo, e o data/tarefas.json não é mais lido
   b.setCatalog({ tarefas: { filhaAnna: [{ id: 'filhaAnna-so-no-arquivo', titulo: 'Só no arquivo', dias: 'todos' }], filhaLaura: [] } });

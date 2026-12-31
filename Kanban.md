@@ -25,11 +25,6 @@ Atualizado em: 31/12/2026
 
 ## Backlog
 
-### B7-04 · Formulário de tarefas de volta na área do responsável
-- Bloco: B7 · Nuvem (Firebase)
-- Prioridade: Média
-- Pronto quando: a área do responsável volta a criar, editar e excluir tarefas fixas e avulsas, por perfil, gravando no Firestore a partir de qualquer aparelho logado; a orientação de editar o JSON à mão sai do app e do README; testes passando
-
 ### B7-05 · Perfis no Firestore (opcional)
 - Bloco: B7 · Nuvem (Firebase)
 - Prioridade: Baixa
@@ -51,6 +46,13 @@ Atualizado em: 31/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B7-04 · Formulário de tarefas de volta na área do responsável
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Média
+- Pronto quando: a área do responsável volta a criar, editar e excluir tarefas fixas e avulsas, por perfil, gravando no Firestore a partir de qualquer aparelho logado; a orientação de editar o JSON à mão sai do app e do README; testes passando
+- Nota: 31/12/2026 — formulário do B3-01/B3-02 de volta (tela `view-editor`), agora gravando no Firestore: "➕ Nova tarefa para (filha)", ✏️ e 🗑️ (com confirmação) em cada tarefa. Campos: para quem (Anna/Laura; Isabela fica de fora por ser o minijogo), nome (até 60), ícone, período do dia (novo em relação ao formulário antigo), tipo fixa/avulsa, dias ou prazo. Id criado do nome (`perfil-nome-sem-acento`, com -2 se repetir); `ordem` = momento da criação, então a nova vai para o fim
+- Nota: editar grava com merge (mantém `ordem`) e apaga os campos do tipo antigo; a dona não muda ao editar (as marcações ficam presas ao id). Sem a conta conectada, a lista fica só leitura. A orientação de editar o JSON saiu do app e do README (o arquivo fica só como origem da importação até o B7-06). Lógica em `Store.validateTaskDraft`/`taskDocFromDraft`, gravação em `Cloud.saveTask`/`deleteTask`. Testes: `tests/formulario-tarefas.mjs` (mutação conferida). Publicado como v25
 
 ### B7-03 · Marcações e estrelas sincronizadas
 - Bloco: B7 · Nuvem (Firebase)

@@ -152,9 +152,24 @@ const Cloud = (() => {
     return n ? batch.commit() : Promise.resolve();
   }
 
+  // ---------- Criar, editar e excluir tarefas (B7-04) ----------
+
+  /** Grava a tarefa (merge, para manter campos como "ordem"), apagando os campos de remove. */
+  function saveTask({ id, data, remove }) {
+    const FV = firebase.firestore.FieldValue;
+    const payload = { ...data };
+    (remove || []).forEach((f) => { payload[f] = FV.delete(); });
+    return db.collection(TASKS).doc(id).set(payload, { merge: true });
+  }
+
+  function deleteTask(id) {
+    return db.collection(TASKS).doc(id).delete();
+  }
+
   return {
     init, state, needsLogin, signIn, signOut, onChange, messageFor,
     hasTasks, watchTasks, importTasksOnce,
     watchMarks, saveMark, uploadMarks,
+    saveTask, deleteTask,
   };
 })();

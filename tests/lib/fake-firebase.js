@@ -82,7 +82,14 @@
           }, 20);
         });
       },
-      set: function (data, opts) { writeDoc(col, id, data, opts); notify(col); return Promise.resolve(); },
+      set: function (data, opts) {
+        if (denied()) return Promise.reject({ code: 'permission-denied' });
+        writeDoc(col, id, data, opts); notify(col); return Promise.resolve();
+      },
+      delete: function () {
+        if (denied()) return Promise.reject({ code: 'permission-denied' });
+        var d = fsData(); if (d[col]) delete d[col][id]; fsSave(d); notify(col); return Promise.resolve();
+      },
     };
   }
   var db = {

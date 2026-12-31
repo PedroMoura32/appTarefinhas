@@ -257,6 +257,64 @@ const Store = (() => {
     return JSON.stringify({ tarefas: byProfile });
   }
 
+  // ---------- Formulário de tarefas da área do responsável (B7-04) ----------
+
+  const TITLE_MAX = 60;
+  const DAY_KEYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
+
+  /** O que está errado no rascunho do formulário, ou null se dá para salvar. */
+  function validateTaskDraft(d) {
+    const title = String(d.title || '').trim();
+    if (!title) return 'Dê um nome para a tarefa.';
+    if (title.length > TITLE_MAX) return `O nome pode ter até ${TITLE_MAX} letras.`;
+    if (d.type === 'fixed') {
+      if (!Array.isArray(d.days) || !d.days.length) return 'Escolha pelo menos um dia da semana.';
+    } else {
+      if (!isISODate(d.start) || !isISODate(d.end)) return 'Escolha as datas de início e de fim.';
+      if (d.end < d.start) return 'O fim não pode ser antes do início.';
+    }
+    if (d.period && !PERIODS.includes(d.period)) return 'Escolha um período válido.';
+    return null;
+  }
+
+  /** "dias" no mesmo formato do arquivo: "todos", "seg-sex", "fim-de-semana" ou ["seg", "qua"]. */
+  function daysField(days) {
+    const set = new Set(days);
+    const same = (list) => list.length === set.size && list.every((d) => set.has(d));
+    for (const [name, list] of Object.entries(DAY_PRESETS)) if (same(list)) return name;
+    return WEEK_ORDER.filter((d) => set.has(d)).map((d) => DAY_KEYS[d]);
+  }
+
+  /** Id novo e fixo para a tarefa: perfil + nome sem acento ("filhaLaura-estudar-piano"), sem repetir. */
+  function newTaskId(profileId, title, takenIds) {
+    const slug = String(title).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '') || 'tarefa';
+    const taken = new Set(takenIds);
+    const base = `${profileId}-${slug}`;
+    let id = base;
+    for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+    return id;
+  }
+
+  /**
+   * Documento do Firestore a partir do rascunho: { id, data, remove }.
+   * remove = campos do tipo antigo para apagar (ex.: virou avulsa, sai "dias").
+   */
+  function taskDocFromDraft(d, takenIds, now = Date.now()) {
+    const id = d.id || newTaskId(d.profileId, d.title, takenIds);
+    const data = {
+      perfil: d.profileId,
+      tipo: d.type === 'fixed' ? 'fixa' : 'avulsa',
+      icone: d.icon || '⭐',
+      titulo: String(d.title).trim(),
+      periodo: d.period || '',
+    };
+    if (!d.id) data.ordem = now; // nova: vai para o fim da lista (a ordem das antigas é a posição no arquivo)
+    let remove;
+    if (d.type === 'fixed') { data.dias = daysField(d.days); remove = ['inicio', 'fim']; } else { data.inicio = d.start; data.fim = d.end; remove = ['dias']; }
+    return { id, data, remove };
+  }
+
   // ---------- Marcações e estrelas na nuvem (B7-03) ----------
   // Firestore: dias/{perfil}_{AAAA-MM-DD} = { perfil, dia, marcadas: { idDaFixa: quando }, estrela }
   //            avulsas/{perfil}          = { perfil, feitas: { idDaAvulsa: quando } }
@@ -611,6 +669,7 @@ const Store = (() => {
     load, save, parseCatalog, useCatalog, refreshTasks, TASKS_URL, PERIODS,
     docsFromCatalog, catalogFromDocs, catalogSource,
     marksFrom, applyCloudMarks, localMarksForCloud, MARKS_WINDOW_DAYS,
+    TITLE_MAX, validateTaskDraft, taskDocFromDraft, newTaskId,
     ANIMALS, NAME_MAX, AVATARS, COLORS, validateProfile, updateProfile,
   };
 })();

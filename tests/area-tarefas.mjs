@@ -22,10 +22,10 @@ await withBrowser(async (b) => {
   assert.equal(await b.ev(`document.querySelectorAll('.task.overdue.done').length`), 0, 'continua atrasada');
   await b.exit();
 
-  // Área do responsável: lista do catálogo, sem botões de criar/editar/excluir
+  // Área do responsável sem a nuvem (sem Firestore): lista só de leitura, sem criar/editar/excluir (B7-04)
   await b.parentLogin();
   assert.equal(await rowCount(b), catalogoTeste().tarefas.filhaAnna.length, 'lista as tarefas da Anna do arquivo');
-  assert.match(await b.ev(`document.querySelector('#manage-tasks').textContent`), /data\/tarefas\.json/, 'explica onde editar');
+  assert.match(await b.ev(`document.querySelector('#manage-tasks').textContent`), /precisa estar conectado à conta da família/, 'explica por que não dá para editar');
   assert.ok(await b.ev(`!!document.querySelector('#catalog-when')`), 'mostra quando a lista foi atualizada');
   assert.equal(await b.ev(`!!document.querySelector('#new-task-btn, #manage-tasks .btn-sq, #catalog-problems, #catalog-error')`), false);
   assert.ok(await b.ev(`[...document.querySelectorAll('#manage-tasks .task-id')].some(e => e.textContent === 'filhaAnna-dentes')`), 'mostra o id');
