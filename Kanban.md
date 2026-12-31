@@ -36,6 +36,14 @@ Atualizado em: 31/12/2026
 
 ## Concluído
 
+### B3-07 · Bloco do horário de agora em evidência
+- Bloco: B3 · Área do responsável
+- Prioridade: Média
+- Por que B3: é a continuação direta do B3-06 (blocos por período), na mesma tela e com as mesmas regras de período
+- Pronto quando: pelo relógio do aparelho (Manhã até 11:59, Tarde 12:00–17:59, Noite a partir das 18:00, todos os dias), o bloco de agora fica em evidência com selo "Agora"; ao abrir o perfil a tela rola até ele; blocos que já passaram e estão completos ficam apagados e riscados; a virada de horário com o app aberto troca o destaque sozinha; o período das tarefas continua vindo só do arquivo
+- Nota: 31/12/2026 — ideia levantada no B3-06 e aprovada pelo Pedro com os cortes padrão. Decisões: bloco que passou só apaga se estiver completo (pendente continua bem visível); não rola de manhã (já é o primeiro bloco) nem quando há atrasada (o bloco vermelho do topo não pode ser pulado); marcar tarefa não faz a tela pular
+- Nota: `Tasks.periodAt` em `js/tasks.js`; destaque, rolagem (`scrollToCurrentBlock`) e checagem a cada 10 s da virada em `js/app.js`; estilos `.is-now`, `.block-now`, `.is-past.all-done`. Testes em `tests/horario.mjs` (cortes no Node; no Chrome o horário é simulado trocando o fuso). Publicado como v19
+
 ### B3-06 · Tarefas em blocos Manhã, Tarde e Noite, com período definido no arquivo
 - Bloco: B3 · Área do responsável
 - Prioridade: Média

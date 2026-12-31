@@ -52,6 +52,8 @@ Na tela de cada filha as tarefas aparecem em blocos, sempre nesta ordem: **☀�
 - Manhã, Tarde e Noite sempre aparecem; num dia sem tarefa naquele período, o bloco mostra "Nada por aqui hoje 🎈". O bloco "A qualquer hora" só aparece quando tem tarefa sem período no dia.
 - As **atrasadas** ficam fora dos períodos, num bloco vermelho **⚠️ Ficou para trás** no topo, antes da Manhã.
 - Dentro de cada bloco vale a ordem que a filha montou arrastando (⠿); o arrasto só troca tarefas do mesmo bloco.
+- O bloco do **horário de agora** fica em evidência (borda forte e selo "Agora"), pelo relógio do aparelho: Manhã até 11:59, Tarde de 12:00 a 17:59, Noite a partir das 18:00, igual em todos os dias. Ao abrir o perfil, a tela já rola até ele (menos de manhã, que já é o primeiro, e quando há atrasada, para o bloco vermelho do topo ser visto). Se o app estiver aberto na virada, o destaque muda sozinho.
+- Um bloco que já passou e está todo feito fica apagado e riscado. Se ainda tem tarefa pendente, continua normal, para não passar despercebida.
 - Um valor errado (ex.: `"periodo": "madrugada"`) não some com a tarefa: ela vai para "A qualquer hora" e a Área do Responsável mostra o aviso. Lá também aparece o período de cada tarefa ("Sem período" nas que faltam).
 
 Cuidados:

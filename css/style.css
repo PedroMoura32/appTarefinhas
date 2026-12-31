@@ -815,3 +815,30 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .task-block.all-done .block-icon { box-shadow: 0 0 0 3px var(--ok) inset; }
 
 .period-tag { white-space: nowrap; }
+
+/* ---------- Bloco do horário de agora (B3-07) ---------- */
+.task-block.is-now {
+  border-left-width: 12px;
+  box-shadow: 0 0 0 3px var(--block), var(--shadow);
+}
+.task-block.is-now .block-head { font-size: 1.4rem; }
+.task-block.is-now .block-icon { width: 56px; height: 56px; font-size: 36px; }
+.block-now {
+  padding: 4px 12px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--block);
+  border-radius: 999px;
+  animation: now-pulse 2.4s ease-in-out infinite;
+}
+.block-done { margin-left: auto; }
+.block-now + .block-done { margin-left: 8px; }
+.block-label + .block-now { margin-left: auto; }
+@keyframes now-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+/* Bloco que já passou e está completo: apagado e riscado. Pendente fica normal. */
+.task-block.is-past.all-done { opacity: 0.5; filter: saturate(0.4); }
+.task-block.is-past.all-done .task-title { text-decoration: line-through; }
+
+@media (prefers-reduced-motion: reduce) { .block-now { animation: none; } }

@@ -64,6 +64,18 @@ const Tasks = (() => {
   ];
 
   /**
+   * B3-07: período do relógio do aparelho, para destacar o bloco de agora (nunca para
+   * decidir o período de uma tarefa, que vem só do arquivo). Mesmos cortes todos os dias:
+   * Manhã até 11:59, Tarde de 12:00 a 17:59, Noite a partir das 18:00.
+   */
+  const NOON = 12;
+  const EVENING = 18;
+  function periodAt(date = new Date()) {
+    const h = date.getHours();
+    return h < NOON ? 'manha' : h < EVENING ? 'tarde' : 'noite';
+  }
+
+  /**
    * Monta a tela da filha em blocos. Devolve:
    *   { overdue, blocks: null, items }  — nenhuma tarefa dela tem período ainda: lista corrida,
    *                                       como antes (items = tudo, atrasadas no topo);
@@ -165,7 +177,7 @@ const Tasks = (() => {
 
   return {
     PENDING, DONE, OVERDUE, DAY_ORDER, DAY_LABELS, BLOCKS,
-    statusFor, forProfile, blocksFor, orderFor, reorder, toggle, forceComplete, describe,
+    statusFor, forProfile, blocksFor, periodAt, orderFor, reorder, toggle, forceComplete, describe,
     isDayComplete, updateStar, weekStars,
   };
 })();

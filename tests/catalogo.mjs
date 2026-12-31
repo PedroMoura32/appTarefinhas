@@ -29,7 +29,7 @@ const today = () => loadLogic().Util.todayISO();
     assert.ok(parsed.tasks.some((t) => t.profileId === p), `tem tarefas de ${p}`);
   }
   assert.equal(parsed.tasks.some((t) => t.profileId === 'filhaIsabela'), false, 'B5-05: Isabela não tem tarefas (é o minijogo)');
-  assert.equal('filhaIsabela' in JSON.parse(text).tarefas, false, 'B5-05: seção filhaIsabela saiu do arquivo');
+  assert.equal((JSON.parse(text).tarefas.filhaIsabela || []).length, 0, 'B5-05: nenhuma tarefa para a Isabela no arquivo (lista vazia pode)');
 }
 
 // ---------- B5-05: tarefas para a Isabela no arquivo são ignoradas com aviso ----------

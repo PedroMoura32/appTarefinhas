@@ -177,6 +177,7 @@
 
   function openProfile(profile) {
     session.current = profile.id;
+    scrollToNow = true; // B3-07: ao abrir, rola até o bloco de agora
     if (profile.role === 'parent') renderParent();
     else if (profile.mode === 'game') renderGame(); // B5-05: Isabela vai direto ao minijogo
     else renderTasks();
@@ -426,6 +427,7 @@
     );
 
     show('tasks');
+    scrollToCurrentBlock();
   }
 
   /**
@@ -437,14 +439,24 @@
   function taskArea(profile, today) {
     const listClass = `task-list ${profile.layout === 'icons' ? 'icons' : 'text'}`;
     const g = Tasks.blocksFor(state, profile.id, today);
+    shownPeriod = null;
     if (!g.blocks) return el('ul', { class: listClass }, g.items.map((item) => taskItem(item)));
 
+    // B3-07: o bloco do horário de agora fica em evidência (selo "Agora"); os que já passaram
+    // ficam apagados só quando estão completos — um pendente da manhã continua bem visível.
+    const now = Tasks.periodAt();
+    shownPeriod = now;
+    const order = ['manha', 'tarde', 'noite'];
     const block = (id, icon, label, items, emptyText) => {
       const done = items.length > 0 && items.every((i) => i.status === Tasks.DONE);
-      return el('section', { class: `task-block block-${id}${done ? ' all-done' : ''}`, 'data-block': id },
+      const isNow = id === now;
+      const past = order.includes(id) && order.indexOf(id) < order.indexOf(now);
+      const cls = `task-block block-${id}${done ? ' all-done' : ''}${isNow ? ' is-now' : ''}${past ? ' is-past' : ''}`;
+      return el('section', { class: cls, 'data-block': id },
         el('h2', { class: 'block-head' },
           el('span', { class: 'block-icon', 'aria-hidden': 'true' }, icon),
           el('span', { class: 'block-label' }, label),
+          isNow ? el('span', { class: 'block-now' }, 'Agora') : null,
           done ? el('span', { class: 'block-done', 'aria-label': 'tudo feito' }, '✅') : null),
         items.length
           ? el('ul', { class: listClass }, items.map((item) => taskItem(item)))
@@ -455,6 +467,29 @@
       g.overdue.length ? block('atrasadas', '⚠️', 'Ficou para trás', g.overdue, '') : null,
       g.blocks.map((b) => block(b.id, b.icon, b.label, b.items, 'Nada por aqui hoje 🎈')));
   }
+
+  // B3-07: estado do destaque do horário
+  let scrollToNow = false;  // rolar até o bloco de agora na próxima tela de tarefas
+  let shownPeriod = null;   // período destacado na tela atual (null = lista sem blocos)
+
+  /**
+   * Ao abrir o perfil, rola até o bloco de agora (ex.: à noite, pula a Manhã lá em cima).
+   * Não rola se houver atrasada — o bloco dela fica no topo e não pode passar despercebido.
+   */
+  function scrollToCurrentBlock() {
+    if (!scrollToNow) return;
+    scrollToNow = false;
+    const root = document.getElementById('view-tasks');
+    const target = root.querySelector('.task-block.is-now');
+    if (!target || root.querySelector('.block-atrasadas') || target.dataset.block === 'manha') return;
+    target.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }
+
+  // Na virada (12:00 e 18:00) com o app aberto, o destaque muda sozinho.
+  setInterval(() => {
+    if (currentView !== 'tasks' || !session.current || drag || shownPeriod === null) return;
+    if (Tasks.periodAt() !== shownPeriod) renderTasks();
+  }, 10 * 1000);
 
   /** B5-01: fileira com as estrelas da semana (segunda a domingo). */
   function starsRow(profile, today) {
