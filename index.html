@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fff7ec">
+  <meta name="theme-color" content="#ffe3ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#130e26" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Rotina de tarefinhas das filhas">
   <title>Tarefinhas</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -14,7 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="Tarefinhas">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 
   <!-- B2-04: qualquer erro não previsto mostra um jeito gentil de recomeçar, em vez de
@@ -35,7 +36,7 @@
         overlay.id = 'error-fallback';
         overlay.setAttribute('role', 'alertdialog');
         overlay.setAttribute('style',
-          'position:fixed;inset:0;z-index:99999;background:#fff7ec;color:#2b2140;' +
+          'position:fixed;inset:0;z-index:99999;background:#ffe3ee;color:#1c2550;' +
           'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
           'gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px;');
         var emoji = document.createElement('div');
@@ -46,13 +47,13 @@
         msg.setAttribute('style', 'font-size:1.6rem;font-weight:800;margin:0;');
         var sub = document.createElement('p');
         sub.textContent = 'Toque no botão para recomeçar.';
-        sub.setAttribute('style', 'font-size:1.1rem;margin:0;color:#7a6f86;');
+        sub.setAttribute('style', 'font-size:1.1rem;margin:0;color:#6c6f95;');
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = 'Recomeçar 🔁';
         btn.setAttribute('style',
           'font:inherit;font-size:1.2rem;font-weight:700;padding:14px 28px;border-radius:16px;' +
-          'border:0;background:#ff7a59;color:#fff;cursor:pointer;margin-top:8px;');
+          'border:0;background:#ff4d82;color:#fff;cursor:pointer;margin-top:8px;');
         btn.addEventListener('click', function () { location.reload(); });
         overlay.appendChild(emoji);
         overlay.appendChild(msg);

@@ -37,6 +37,13 @@ Atualizado em: 31/12/2026
 
 ## Concluído
 
+### B6-09 · Visual novo em claymorphism (argila macia, cores vivas)
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Média
+- Pronto quando: o app inteiro usa o visual de argila (botões táteis em pílula, cartões e linhas com sombra de argila, paleta viva no lugar do pastel), com fontes Fredoka (títulos, números, botões) e Nunito (texto), tema escuro automático, foco visível e sem animação para quem pede menos movimento, sem mudar nenhum comportamento
+- Nota: 31/12/2026 — pedido do Pedro com tokens e receitas prontos. `css/style.css` reescrito sobre as mesmas classes: todas as cores e gradientes viraram tokens no topo (`--surface`, `--ink`, `--clay`, `--grad-pink`, `--grad-manha`...), nenhuma cor fixa espalhada; tema escuro pelo sistema ou forçado com `<html data-theme>`. Botões em pílula com gradiente (rosa = principal, verde = "Nova tarefa", azul = enviar perfis), cabeçalhos de período em pílula com gradiente, check redondo de 40px que vira verde (alvo de toque de 56px), atrasada com "!" vermelho, estrelas em quadradinhos que ficam dourados, avatares com a cor do perfil e brilho de argila. `theme-color` e manifest acompanham o fundo novo. Teste de períodos passou a conferir a cor pelo token. Publicado como v28
+- Nota: as cores dos perfis (rosa, azul e amarelo claros) são dados salvos e sincronizados, então não foram trocadas; o brilho de argila vai por cima delas
+
 ### B7-06 · Trancar o banco e funcionar offline
 - Bloco: B7 · Nuvem (Firebase)
 - Prioridade: Alta

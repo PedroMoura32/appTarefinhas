@@ -131,7 +131,8 @@ await withBrowser(async (b) => {
   ], 'cabeçalhos com ícone, na ordem fixa');
   eqJSON(bl[0].ids, ['filhaLaura-livro']);
   eqJSON(bl[1].ids, ['filhaLaura-dentes'], 'a atrasada não aparece de novo no bloco da manhã');
-  assert.equal(await b.ev(`getComputedStyle(document.querySelector('.block-atrasadas')).borderLeftColor`), 'rgb(217, 63, 69)', 'bloco das atrasadas em vermelho');
+  assert.equal(await b.ev(`getComputedStyle(document.querySelector('.block-atrasadas')).getPropertyValue('--block').trim()`), '#ff5a6a', 'bloco das atrasadas em vermelho (--overdue)');
+  assert.match(await b.ev(`getComputedStyle(document.querySelector('.block-atrasadas .block-head')).backgroundImage`), /gradient/, 'cabeçalho em pílula com gradiente');
   assert.equal(await b.ev(`!!document.querySelector('.block-atrasadas li[data-task-id="filhaLaura-livro"] .task.overdue')`), true, 'mantém o visual de atrasada');
   const colors = await b.ev(`['manha','tarde','noite'].map(id => getComputedStyle(document.querySelector('.block-' + id)).backgroundColor)`);
   assert.equal(new Set(colors).size, 3, 'cada período com sua cor');
