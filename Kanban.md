@@ -1,6 +1,6 @@
 # Kanban: Tarefinhas
 
-Atualizado em: 31/12/2026
+Atualizado em: 01/01/2027
 
 **Regras para o Claude Code**
 
@@ -36,6 +36,12 @@ Atualizado em: 31/12/2026
 ## Impedimento
 
 ## Concluído
+
+### B7-07 · Área do responsável voltava sozinha para a tela inicial
+- Bloco: B7 · Nuvem (Firebase)
+- Prioridade: Alta
+- Pronto quando: com o app aberto em mais de um lugar no mesmo aparelho (app instalado + aba do Chrome), a área do responsável e a lista de tarefas não voltam sozinhas para a tela inicial; teste automático cobrindo
+- Nota: 01/01/2027 — relatado pelo Pedro: segundos depois do PIN, a área do responsável voltava para a tela inicial. Causa: o app voltava à tela inicial a cada evento `storage` (outra aba mexeu no localStorage), e o Firestore offline com `synchronizeTabs` (B7-06) grava chaves `firestore_*` no localStorage o tempo todo para coordenar as abas. Correção em `js/app.js`: só a chave do app (`tarefinhas:v1`) conta, e em vez de ir para a tela inicial o app recarrega os dados e redesenha a tela atual (inicial, responsável ou lista); `js/theme.js` passou a acompanhar o tema trocado em outra aba. Teste novo `tests/abas.mjs` (falha sem a correção). Publicado como v32
 
 ### B6-12 · Home cabe na tela sem rolar (celular e tablet)
 - Bloco: B6 · Ajustes visuais

@@ -1594,8 +1594,18 @@
 
   // ---------- Início ----------
 
-  // Outra aba/janela alterou os dados: recarrega o estado.
-  window.addEventListener('storage', () => { state = Store.load(); goHome(); });
+  // Outra aba/janela do app alterou os dados: recarrega o estado e redesenha a tela atual.
+  // B7-07: só a chave do app (ou o "limpar tudo", key null). O Firestore offline (v27) também
+  // usa o localStorage para coordenar as abas e grava lá a cada poucos segundos; antes, cada
+  // gravação dessas jogava para a tela inicial quem estivesse com o app aberto em dois lugares.
+  // E não tira mais ninguém da tela: só redesenha as telas "paradas".
+  window.addEventListener('storage', (e) => {
+    if (e.key !== null && e.key !== Store.KEY) return;
+    state = Store.load();
+    if (currentView === 'home') goHome();
+    else if (currentView === 'parent') renderParent();
+    else if (currentView === 'tasks' && session.current && profileById(session.current) && !drag) renderTasks();
+  });
 
   if (navigator.storage && navigator.storage.persist) {
     navigator.storage.persist().catch(() => {});

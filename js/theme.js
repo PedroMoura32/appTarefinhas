@@ -40,6 +40,8 @@ const Theme = (() => {
     if (btn) btn.addEventListener('click', toggle);
   });
   if (media && media.addEventListener) media.addEventListener('change', apply); // aparelho mudou de tema
+  // Trocou o tema em outra aba/janela do app neste aparelho: acompanha.
+  window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) apply(); });
 
   return { current, toggle, apply };
 })();

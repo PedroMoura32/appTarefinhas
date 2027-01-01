@@ -665,6 +665,7 @@ const Store = (() => {
   }
 
   return {
+    KEY,
     load, save, parseCatalog, useCatalog, useCloudTasks, PERIODS,
     catalogFromDocs,
     marksFrom, applyCloudMarks, localMarksForCloud, MARKS_WINDOW_DAYS,
