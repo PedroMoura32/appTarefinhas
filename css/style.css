@@ -129,7 +129,7 @@ h1 {
   min-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(32px, env(safe-area-inset-bottom)));
 }
 
-.home-head { position: relative; text-align: center; margin: 4px 0 28px; }
+.home-head { position: relative; text-align: center; margin: 4px 0 clamp(14px, 3dvh, 28px); }
 /* B6-10: trocar tema claro/escuro (só na tela inicial) */
 .theme-btn { position: absolute; top: 0; right: 0; z-index: 1; display: grid; place-items: center; font-size: 1.5rem; }
 .theme-btn:active { transform: scale(0.95); box-shadow: var(--clay-press); }
@@ -141,7 +141,7 @@ h1 {
 
 /* Título grande numa linha só, encolhendo com a tela */
 .home-title {
-  margin-top: 28px;
+  margin-top: clamp(8px, 3dvh, 28px);
   white-space: nowrap;
   font-size: clamp(1.6rem, 8vw, 2.8rem);
   color: var(--ink);
@@ -163,7 +163,10 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 28px 20px;
+  gap: clamp(14px, 3dvh, 28px) 20px;
+  /* B6-12: tamanho do avatar pela largura E pela altura da tela, para a home caber sem rolar.
+     Celular: duas fileiras (Anna e Laura em cima, Isabela no meio embaixo). */
+  --av: clamp(84px, min(38vw, calc((100dvh - 470px) / 2)), 170px);
 }
 
 .profile-card {
@@ -181,7 +184,7 @@ h1 {
 /* Na tela inicial o avatar é o cartão: sem caixa em volta, só o quadrado de argila e o nome */
 .profile-grid > .profile-card {
   flex: 0 1 calc(50% - 10px);
-  max-width: 220px;
+  max-width: 240px;
   padding: 0;
   background: none;
   box-shadow: none;
@@ -208,11 +211,23 @@ h1 {
       color-mix(in srgb, var(--accent) 82%, rgb(var(--sh))) 100%);
 }
 
+.profile-grid .profile-avatar {
+  width: var(--av);
+  font-size: calc(var(--av) * 0.52);
+  border-radius: calc(var(--av) * 0.19);
+}
+
+/* Tablet e telas largas: as três lado a lado, numa fileira só */
+@media (min-width: 560px) {
+  .profile-grid { --av: clamp(110px, min(26vw, calc(100dvh - 500px)), 210px); }
+  .profile-grid > .profile-card { flex-basis: calc(33.333% - 14px); }
+}
+
 .profile-name { font-family: var(--font-d); font-weight: 600; font-size: 1.45rem; color: var(--ink); }
 
 .install-btn {
   display: block;
-  margin: 28px auto 0;
+  margin: clamp(12px, 3dvh, 28px) auto 0;
   padding: 12px 22px;
   border-radius: 999px;
   font-family: var(--font-d);
@@ -840,7 +855,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 /* ---------- Rodapé da tela inicial (B6-05 / B6-11) ---------- */
 .app-footer {
   margin: auto 0 -16px; /* empurrado para a base da tela */
-  padding-top: 32px;
+  padding-top: clamp(16px, 3dvh, 32px);
   text-align: center;
   font-size: 0.85rem;
   font-weight: 600;

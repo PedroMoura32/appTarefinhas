@@ -39,6 +39,18 @@ await withBrowser(async (b) => {
   assert.ok(layout.atBottom >= 0 && layout.atBottom < 60, `copyright colado na base (${layout.atBottom}px)`);
   assert.equal(layout.inGrid, false, 'responsável fora da grade');
 
+  // B6-12: a home cabe na tela sem rolar, do celular pequeno ao tablet em pé e deitado
+  for (const [w, h] of [[360, 640], [412, 915], [533, 780], [600, 960], [800, 1280], [1280, 800], [853, 533]]) {
+    await b.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true });
+    await b.sleep(200);
+    const fit = await b.ev(`({ over: document.documentElement.scrollHeight - innerHeight,
+      rows: new Set([...document.querySelectorAll('#profile-grid .profile-card')].map(c => Math.round(c.getBoundingClientRect().top))).size })`);
+    assert.ok(fit.over <= 0, `home sem rolar em ${w}x${h} (sobrou ${fit.over}px)`);
+    if (w >= 560) assert.equal(fit.rows, 1, `tablet ${w}x${h}: as três lado a lado`);
+  }
+  await b.setViewport(390, 844); // volta ao celular padrão dos testes
+  await b.sleep(200);
+
   // Senha errada não entra e balança (RF02)
   await b.card('Anna');
   // B6-03: botão de voltar com seta desenhada, sem o caractere "←"

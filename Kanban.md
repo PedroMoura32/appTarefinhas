@@ -37,6 +37,12 @@ Atualizado em: 31/12/2026
 
 ## Concluído
 
+### B6-12 · Home cabe na tela sem rolar (celular e tablet)
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Média
+- Pronto quando: a tela inicial mostra tudo (marca, título, crianças, botão do responsável e rodapé) sem precisar rolar, do celular pequeno ao tablet em pé ou deitado
+- Nota: 31/12/2026 — pedido do Pedro: no tablet em pé era preciso rolar para ver o rodapé. O avatar das crianças agora tem o tamanho pela largura e pela altura da tela (variável `--av` com `clamp`/`dvh`), os espaços verticais da home encolhem em telas baixas e, a partir de 560px de largura (tablet), as três ficam lado a lado numa fileira só; no celular continuam Anna e Laura em cima e Isabela no meio embaixo. `regressao-geral.mjs` confere que não rola em 7 tamanhos (360×640 até 1280×800). Publicado como v31
+
 ### B6-11 · Home repaginada e logo/ícones novos (ursinho)
 - Bloco: B6 · Ajustes visuais
 - Prioridade: Média
