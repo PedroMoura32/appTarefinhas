@@ -147,24 +147,35 @@
     // B6-02: o acesso do responsável aparece como "Área do Responsável" (só o rótulo;
     // o nome guardado do perfil não muda, então não precisa migrar dados salvos).
     const label = (p) => (p.role === 'parent' ? 'Área do Responsável' : p.name);
+    const unlockProfile = (p) => requestUnlock({
+      target: p,
+      minLevel: p.level,
+      title: label(p),
+      hints: {
+        figures: p.secret.type === 'none'
+          ? callHelpers(p, p.level) // Isabela: quem abre é a irmã mais velha ou o responsável
+          : 'Toque nos 3 bichinhos da sua senha',
+        pin: 'Digite a senha do responsável',
+      },
+      onSuccess: () => openProfile(p),
+      onCancel: goHome,
+    });
+
+    // B6-11: a grade mostra só as crianças; o responsável vira um botão discreto no rodapé.
     const grid = document.getElementById('profile-grid');
-    grid.replaceChildren(...state.profiles.map((p) => el('button', {
+    grid.replaceChildren(...state.profiles.filter((p) => p.role !== 'parent').map((p) => el('button', {
       type: 'button',
-      class: `profile-card${p.role === 'parent' ? ' is-parent' : ''}`,
-      onclick: () => requestUnlock({
-        target: p,
-        minLevel: p.level,
-        title: label(p),
-        hints: {
-          figures: p.secret.type === 'none'
-            ? callHelpers(p, p.level) // Isabela: quem abre é a irmã mais velha ou o responsável
-            : 'Toque nos 3 bichinhos da sua senha',
-          pin: 'Digite a senha do responsável',
-        },
-        onSuccess: () => openProfile(p),
-        onCancel: goHome,
-      }),
+      class: 'profile-card',
+      onclick: () => unlockProfile(p),
     }, avatar(p, 'profile-avatar'), el('span', { class: 'profile-name' }, label(p)))));
+
+    const parent = state.profiles.find((p) => p.role === 'parent');
+    document.getElementById('parent-slot').replaceChildren(...(parent ? [el('button', {
+      type: 'button',
+      id: 'parent-btn',
+      class: 'parent-btn',
+      onclick: () => unlockProfile(parent),
+    }, el('span', { class: 'parent-btn-icon', 'aria-hidden': 'true' }, parent.avatar), label(parent))] : []));
 
     // B7-01: aparelho ainda sem a conta da família -> tela de login no lugar da inicial.
     if (Cloud.needsLogin()) {

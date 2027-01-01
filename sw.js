@@ -20,7 +20,7 @@
    Firestore, que tem o próprio banco offline no aparelho (B7-06).
    ============================================================ */
 
-const VERSION = 'v29';
+const VERSION = 'v30';
 const CACHE_PREFIX = 'tarefinhas-';
 const CACHE = CACHE_PREFIX + VERSION;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // não verifica de novo antes de 1 dia
@@ -48,6 +48,7 @@ const PRECACHE = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
+  'icons/urso-logo.png',
 ];
 
 self.addEventListener('install', (event) => {

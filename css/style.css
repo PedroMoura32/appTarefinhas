@@ -119,32 +119,52 @@ h1 {
   box-shadow: var(--clay-sm);
 }
 
-/* ---------- Tela inicial ---------- */
+/* ---------- Tela inicial (B6-11: marca à esquerda, título central, crianças no centro,
+   responsável e copyright no rodapé colado na base) ---------- */
 
-.home-head { position: relative; text-align: center; margin: 24px 0 32px; }
+#view-home:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  /* altura da tela menos o respiro do #app em cima e embaixo */
+  min-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(32px, env(safe-area-inset-bottom)));
+}
+
+.home-head { position: relative; text-align: center; margin: 4px 0 28px; }
 /* B6-10: trocar tema claro/escuro (só na tela inicial) */
-.theme-btn { position: absolute; top: -8px; right: 0; z-index: 1; display: grid; place-items: center; font-size: 1.5rem; }
+.theme-btn { position: absolute; top: 0; right: 0; z-index: 1; display: grid; place-items: center; font-size: 1.5rem; }
 .theme-btn:active { transform: scale(0.95); box-shadow: var(--clay-press); }
-.home-head .logo { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:8px; }
-.home-head .logo-mark { flex:none; }
+
+/* Marca discreta no canto esquerdo: ursinho pequeno + "Tarefinhas" */
+.brand { display: flex; align-items: center; gap: 8px; min-height: 56px; padding-right: 64px; }
+.brand-logo { width: auto; height: 48px; object-fit: contain; flex: none; }
+.brand-word { font-family: var(--font-d); font-weight: 600; font-size: 1.25rem; color: var(--ink); }
+
+/* Título grande numa linha só, encolhendo com a tela */
+.home-title {
+  margin-top: 28px;
+  white-space: nowrap;
+  font-size: clamp(1.6rem, 8vw, 2.8rem);
+  color: var(--ink);
+}
+
+/* Login: logo maior, centralizado */
+.home-head .logo { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px; }
+.home-head .logo-img { width: auto; height: 72px; object-fit: contain; flex: none; }
+.home-head .logo-word { font-family: var(--font-d); font-weight: 600; font-size: 1.9rem; letter-spacing: .2px; color: var(--ink); }
 /* B7-01: login da conta da família */
 .card.login-card { max-width: 420px; margin: 16px auto; } /* .card (mais abaixo) zeraria o auto */
 .login-card .input { width: 100%; box-sizing: border-box; }
 .login-error { margin: -8px 0 16px; color: var(--overdue); font-weight: 800; }
 .login-btn { width: 100%; height: 56px; font-size: 1.1rem; }
 .account-email { word-break: break-all; }
-.home-head .logo-word { font-family: var(--font-d); font-weight: 600; font-size: 1.9rem; letter-spacing: .2px; color: var(--ink); }
 
-/* B6-07: cartões centralizados (a Isabela, sozinha na segunda linha, fica no meio). */
+/* B6-07: crianças centralizadas (a Isabela, sozinha na segunda linha, fica no meio). */
 .profile-grid {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 20px;
+  gap: 28px 20px;
 }
-
-.profile-grid > .profile-card { flex: 0 1 calc(50% - 10px); max-width: 240px; }
-.profile-grid > .profile-card.is-parent { flex-basis: 100%; max-width: none; }
 
 .profile-card {
   display: flex;
@@ -158,38 +178,37 @@ h1 {
   transition: transform 0.12s, box-shadow 0.12s;
 }
 
+/* Na tela inicial o avatar é o cartão: sem caixa em volta, só o quadrado de argila e o nome */
+.profile-grid > .profile-card {
+  flex: 0 1 calc(50% - 10px);
+  max-width: 220px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
 .profile-card:active { transform: scale(0.94); box-shadow: var(--clay-press); }
+.profile-grid > .profile-card:active { box-shadow: none; }
+.profile-grid > .profile-card:active .profile-avatar { box-shadow: var(--clay-press); }
 
 .profile-avatar {
-  width: min(34vw, 150px);
+  width: min(38vw, 170px);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  font-size: min(17vw, 80px);
-  border-radius: 28px;
+  font-size: min(19vw, 88px);
+  border-radius: 32px;
   box-shadow: var(--clay);
+  /* gradiente da própria cor do perfil, mais clara em cima e mais funda embaixo */
+  background-image:
+    var(--gloss),
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--accent) 70%, var(--on-color)) 0%,
+      var(--accent) 55%,
+      color-mix(in srgb, var(--accent) 82%, rgb(var(--sh))) 100%);
 }
 
-.profile-name { font-family: var(--font-d); font-weight: 600; font-size: 1.3rem; }
-
-.profile-card.is-parent {
-  flex-direction: row;
-  justify-content: center;
-  padding: 12px;
-  margin-top: 8px;
-  box-shadow: none;
-  background: transparent;
-  color: var(--muted);
-}
-
-.profile-card.is-parent .profile-avatar {
-  width: 48px;
-  font-size: 24px;
-  border-radius: 16px;
-  box-shadow: var(--clay-sm);
-}
-
-.profile-card.is-parent .profile-name { font-size: 1.05rem; font-weight: 600; }
+.profile-name { font-family: var(--font-d); font-weight: 600; font-size: 1.45rem; color: var(--ink); }
 
 .install-btn {
   display: block;
@@ -818,14 +837,43 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .task-list.is-sorting { user-select: none; -webkit-user-select: none; }
 .task-list.is-sorting .drag-handle { cursor: grabbing; }
 
-/* ---------- Rodapé da tela inicial (B6-05) ---------- */
+/* ---------- Rodapé da tela inicial (B6-05 / B6-11) ---------- */
 .app-footer {
-  margin: 32px 0 8px;
+  margin: auto 0 -16px; /* empurrado para a base da tela */
+  padding-top: 32px;
   text-align: center;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--muted);
 }
+
+/* Responsável: pílula secundária e discreta, no centro do rodapé */
+.parent-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 20px 6px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  box-shadow: var(--clay-sm);
+  font-family: var(--font-d);
+  font-size: 1rem;
+  font-weight: 600;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.parent-btn:active { transform: scale(0.95); box-shadow: var(--clay-press); }
+.parent-btn-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 1.1rem;
+}
+.app-copy { margin: 12px 0 0; }
 
 /* ---------- Só a bolinha marca (B6-06) ---------- */
 .task-check:active { transform: scale(0.9); box-shadow: var(--clay-press); }

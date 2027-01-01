@@ -10,8 +10,34 @@ await withBrowser(async (b) => {
   // Tela inicial (RF01)
   assert.equal(await b.view(), 'view-home');
   const cards = await b.ev(`[...document.querySelectorAll('.profile-card')].map(c=>c.textContent)`);
-  assert.equal(cards.length, 4);
-  assert.ok(cards[0].includes('Anna') && cards[1].includes('Laura'));
+  assert.equal(cards.length, 3, 'B6-11: só as crianças na grade');
+  assert.ok(cards[0].includes('Anna') && cards[1].includes('Laura') && cards[2].includes('Isabela'));
+
+  // B6-11: home repaginada — marca à esquerda, título numa linha, responsável e copyright no rodapé
+  assert.equal(await b.h1(), 'Escolha seu perfil');
+  assert.equal(await b.ev(`document.querySelector('.brand-logo').getAttribute('src')`), 'icons/urso-logo.png', 'logo novo na home');
+  assert.equal(await b.ev(`document.querySelector('#view-login .logo-img').getAttribute('src')`), 'icons/urso-logo.png', 'logo novo no login');
+  assert.equal(await b.ev(`!!document.querySelector('.logo-mark')`), false, 'SVG antigo saiu');
+  const layout = await b.ev(`(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const h1 = document.querySelector('.home-title'), lh = parseFloat(getComputedStyle(h1).lineHeight);
+    const app = r('#app'), brand = r('.brand'), grid = r('#profile-grid'), btn = r('#parent-btn'), copy = r('.app-copy');
+    return {
+      brandLeft: brand.left - app.left,
+      oneLine: h1.getBoundingClientRect().height < lh * 1.5 && h1.scrollWidth <= h1.clientWidth + 1,
+      titleCentered: Math.abs((r('.home-title').left + r('.home-title').width / 2) - (app.left + app.width / 2)),
+      btnCentered: Math.abs((btn.left + btn.width / 2) - (app.left + app.width / 2)),
+      order: grid.bottom <= btn.top && btn.bottom <= copy.top,
+      atBottom: innerHeight - copy.bottom,
+      inGrid: !!document.querySelector('#profile-grid #parent-btn'),
+    };
+  })()`);
+  assert.ok(layout.brandLeft < 40, `marca à esquerda (${layout.brandLeft}px)`);
+  assert.ok(layout.oneLine, 'título em uma linha só, sem cortar');
+  assert.ok(layout.titleCentered < 2 && layout.btnCentered < 2, 'título e botão do responsável centralizados');
+  assert.ok(layout.order, 'grade, depois botão do responsável, depois copyright');
+  assert.ok(layout.atBottom >= 0 && layout.atBottom < 60, `copyright colado na base (${layout.atBottom}px)`);
+  assert.equal(layout.inGrid, false, 'responsável fora da grade');
 
   // Senha errada não entra e balança (RF02)
   await b.card('Anna');
@@ -80,8 +106,8 @@ await withBrowser(async (b) => {
   await b.exit();
 
   // Área do responsável só com PIN (RF06): sem opção de bichinhos
-  assert.equal(await b.ev(`document.querySelector('.profile-card.is-parent .profile-name').textContent`), 'Área do Responsável', 'B6-02');
-  await b.click('.profile-card.is-parent'); await b.sleep(150);
+  assert.equal(await b.ev(`document.querySelector('#parent-btn').textContent`).then((t) => t.endsWith('Área do Responsável')), true, 'B6-02');
+  await b.click('#parent-btn'); await b.sleep(150);
   assert.equal(await b.h1(), 'Área do Responsável', 'título da tela do PIN');
   assert.equal(await b.ev(`!!document.querySelector('.view:not([hidden]) .figure-pad:not(.pin-pad)')`), false, 'só teclado de PIN');
   assert.equal(await b.ev(`!!document.querySelector('.view:not([hidden]) .link-btn')`), false, 'sem trocar para bichinhos');

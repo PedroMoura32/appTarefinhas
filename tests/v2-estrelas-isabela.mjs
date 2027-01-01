@@ -17,7 +17,7 @@ await withBrowser(async (b) => {
 
   // ---------- B5-03: Isabela na tela inicial ----------
   const names = await b.ev(`[...document.querySelectorAll('.profile-card .profile-name')].map(n => n.textContent)`);
-  assert.deepEqual(names, ['Anna', 'Laura', 'Isabela', 'Área do Responsável']);
+  assert.deepEqual(names, ['Anna', 'Laura', 'Isabela']);
 
   // B6-07: cartões centralizados — a Isabela, sozinha na segunda linha, fica no meio
   const offset = await b.ev(`(() => { const g = document.getElementById('profile-grid').getBoundingClientRect();
@@ -99,7 +99,7 @@ await withBrowser(async (b) => {
     localStorage.setItem('tarefinhas:v1', JSON.stringify(s)); })()`);
   await b.reload();
   assert.deepEqual(await b.ev(`[...document.querySelectorAll('.profile-card .profile-name')].map(n => n.textContent)`),
-    ['Anna', 'Laura', 'Isabela', 'Área do Responsável'], 'quem já tinha o app ganha a Isabela');
+    ['Anna', 'Laura', 'Isabela'], 'quem já tinha o app ganha a Isabela');
 
   assert.deepEqual(b.consoleErrors, [], 'sem erros no console');
 });

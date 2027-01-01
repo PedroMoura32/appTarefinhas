@@ -22,7 +22,7 @@ const atRoot = (b) => b.ev(`!(history.state && history.state.tarefinhas)`);
     // ---------- B6-05: rodapé com copyright e a versão (igual à do sw.js) ----------
     const APP_VERSION = readFileSync(join(REPO_ROOT, 'js', 'version.js'), 'utf8').match(/const APP_VERSION = '([^']+)'/)[1];
     assert.equal(APP_VERSION, VERSION, 'js/version.js e sw.js com a mesma versão');
-    assert.equal(await b.ev(`document.querySelector('#view-home .app-footer').textContent.replace(/\\s+/g, ' ').trim()`),
+    assert.equal(await b.ev(`document.querySelector('#view-home .app-copy').textContent.replace(/\\s+/g, ' ').trim()`),
       `© ${new Date().getFullYear()} Pedro Moura · Tarefinhas ${VERSION}`, 'rodapé na tela inicial');
 
     // ---------- B2-01: botão voltar ----------
@@ -73,7 +73,7 @@ const atRoot = (b) => b.ev(`!(history.state && history.state.tarefinhas)`);
     server.setOnline(false);
     await b.send('Page.reload', {}); await b.sleep(1500);
     assert.equal(await b.view(), 'view-home', 'abre sem internet');
-    assert.equal(await b.ev(`document.querySelectorAll('.profile-card').length`), 4);
+    assert.equal(await b.ev(`document.querySelectorAll('.profile-card').length`), 3);
     await b.card('Laura'); await b.figs(SENHAS.laura);
     assert.ok(await b.ev(`document.querySelectorAll('#view-tasks .task').length`) > 0, 'tarefas aparecem sem internet');
     await b.exit();

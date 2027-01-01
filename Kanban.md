@@ -37,6 +37,12 @@ Atualizado em: 31/12/2026
 
 ## Concluído
 
+### B6-11 · Home repaginada e logo/ícones novos (ursinho)
+- Bloco: B6 · Ajustes visuais
+- Prioridade: Média
+- Pronto quando: login e home usam o ursinho (icons/urso-logo.png, ~72px no login e ~48px na home); a home tem a marca discreta à esquerda, o título "Escolha seu perfil" centralizado numa linha só, as crianças como protagonistas (avatar grande em argila com gradiente da cor do perfil e o nome embaixo) e a "Área do Responsável" fora da grade, num botão em pílula no rodapé que pede o PIN como antes, com o copyright/versão logo abaixo, colado na base; ícones do app trocados; testes passando
+- Nota: 31/12/2026 — código pronto (v30): `index.html` (ursinho no login e na home, título novo, `#parent-slot` no rodapé), `js/app.js` (a grade lista só as crianças; o botão `#parent-btn` usa o mesmo fluxo de desbloqueio), `css/style.css` (só tokens), `sw.js` v30 com `icons/urso-logo.png` (PNG transparente 762×906, mostrado pela altura para não distorcer) no PRECACHE, junto com os ícones novos; testes ajustados (responsável fora da grade, layout da home em `regressao-geral.mjs`) e passando. Publicado como v30
+
 ### B6-10 · Botão para trocar entre tema claro e escuro
 - Bloco: B6 · Ajustes visuais
 - Prioridade: Baixa

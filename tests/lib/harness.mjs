@@ -183,7 +183,7 @@ export async function withBrowser(fn, opts = {}) {
     };
     /** Entra na área do responsável a partir da tela inicial. */
     const parentLogin = async (pin = SENHAS.pin) => {
-      await click('.profile-card.is-parent'); await sleep(150);
+      await click('#parent-btn'); await sleep(150);
       await digits(pin);
     };
     const exit = async () => { await click(`${V} .btn-exit`); await sleep(350); };
